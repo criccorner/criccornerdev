@@ -2,6 +2,7 @@ import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import ProfileScreen from "../screens/ProfileScreen";
 import EditProfileScreen from "../screens/profile/EditProfileScreen";
+import AdminReportsScreen from "../screens/admin/AdminReportsScreen";
 import FixContactsScreen from "../screens/FixContactsScreen";
 import ThemeScreen from "../screens/ThemeScreen";
 import ImportLocalScreen from "../screens/ImportLocalScreen";
@@ -63,6 +64,7 @@ export default function ProfileStack() {
       <Stack.Screen name="Help" component={HelpScreen} options={{ title: "Help" }} />
       <Stack.Screen name="Theme" component={ThemeScreen} options={{ title: "App Theme" }} />
       <Stack.Screen name="ImportLocal" component={ImportLocalScreen} options={{ title: "Upload Data From This Phone" }} />
+      <Stack.Screen name="AdminReports" component={AdminReportsScreen} options={{ title: "Reports" }} />
       <Stack.Screen name="FixContacts" component={FixContactsScreen} options={{ title: "Fix Duplicate Contacts" }} />
       <Stack.Screen name="Feedback" component={FeedbackScreen} options={{ title: "Issue / Suggestion" }} />
       <Stack.Screen name="MyFeedback" component={MyFeedbackScreen} options={{ title: "My Submissions" }} />

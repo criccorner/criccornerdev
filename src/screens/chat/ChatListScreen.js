@@ -6,6 +6,7 @@ import Card from "../../components/Card";
 import Avatar from "../../components/Avatar";
 import { colors, spacing, typography } from "../../utils/theme";
 import { fetchMine, people, conversations } from "../../chat/store";
+import { myBlocks } from "../../chat/moderation";
 
 // Messages: your conversations, newest first. Unread ones are in bold.
 export default function ChatListScreen({ navigation }) {
@@ -19,7 +20,8 @@ export default function ChatListScreen({ navigation }) {
       let alive = true;
       const load = async () => {
         try {
-          const c = conversations(await fetchMine(user.id), user.id);
+          const blocked = await myBlocks(user.id).catch(() => new Set());
+          const c = conversations(await fetchMine(user.id), user.id).filter((x) => !blocked.has(x.otherId));
           const n = await people(c.map((x) => x.otherId));
           if (alive) { setRows(c); setNames(n); setFailed(false); }
         } catch (e) { if (alive) { setRows((r) => r || []); setFailed(true); } }

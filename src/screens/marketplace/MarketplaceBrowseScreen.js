@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { View, Text, Image, Pressable, ScrollView, Linking, StyleSheet } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import Card from "../../components/Card";
+import { askToReport } from "../../components/ReportSheet";
 import { colors, spacing, typography, radius } from "../../utils/theme";
 import { fetchApproved, groupByCategory, CATEGORIES, CATEGORY_ICON } from "../../marketplace/store";
 
@@ -43,6 +44,9 @@ export default function MarketplaceBrowseScreen() {
                   <Text style={typography.muted}>📍 {l.address}, {l.city}</Text>
                   <Pressable onPress={() => Linking.openURL(`tel:${l.contact.replace(/[^\d+]/g, "")}`).catch(() => {})} hitSlop={6}>
                     <Text style={styles.call}>📞 {l.contact}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => askToReport({ kind: "marketplace", targetId: l.id, targetUser: l.owner || null, details: l.title })} hitSlop={8} accessibilityRole="button">
+                    <Text style={[typography.muted, { marginTop: 4 }]}>🚩 Report this listing</Text>
                   </Pressable>
                 </View>
               </View>

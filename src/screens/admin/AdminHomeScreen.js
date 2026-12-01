@@ -62,6 +62,7 @@ export default function AdminHomeScreen({ navigation }) {
         <Card>
           <Row label="💬 Issues & Suggestions" hint="Review, set status, and reply" onPress={() => navigation.navigate("AdminFeedback")} />
           <Row label="🛍️ Cricket Marketplace Requests" hint="Approve or reject marketplace listings" onPress={() => navigation.navigate("AdminMarketplace")} />
+          <Row label="🚩 Reports" hint="Chat and marketplace reports from users" onPress={() => navigation.navigate("AdminReports")} />
           <Row label="🛠️ Fix duplicate contacts" hint="Find and fix players sharing a mobile number or email" onPress={() => navigation.navigate("FixContacts")} />
           <Row label="📣 App sponsors" hint="Add sponsors shown on matches in a city" onPress={() => navigation.navigate("AdminSponsors")} />
           <Row label="👥 Registered Users" hint="View, edit, make admin, or block" onPress={() => navigation.navigate("AdminUsers")} />

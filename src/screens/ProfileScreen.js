@@ -67,6 +67,7 @@ export default function ProfileScreen({ navigation }) {
         <Card>
           <MenuRow label="🔎 Find (player, team to join, team to play, ground)" onPress={() => navigation.navigate("Find")} />
           <MenuRow label="🛍️ Cricket Marketplace (Sell / Browse)" onPress={() => navigation.navigate("Marketplace")} />
+          <MenuRow label="🏅 CricCorner Leaderboard" onPress={() => navigation.navigate("Home", { screen: "Leaderboard" })} />
           <MenuRow label="💬 Messages" onPress={() => navigation.navigate("ChatList")} />
           <MenuRow label="🔑 Change password" onPress={() => navigation.navigate("ChangePassword")} />
           <MenuRow label="❓ Help — how to use CricCorner" onPress={() => navigation.navigate("Help")} />

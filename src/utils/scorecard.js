@@ -3,6 +3,7 @@
 // analytics) by replaying an innings' log. Pure function: no state, no storage.
 // Uses the same rules as cricketEngine.js so both always agree.
 import { zoneLabel } from "./shots";
+import { isRetire } from "./cricketEngine";
 
 
 export function oversText(legalBalls) {
@@ -56,9 +57,44 @@ export function buildScorecard(innings) {
     }
     if (ball.type === "bowler") continue; // bowler choices don't change the score
     if (ball.type === "batter") {
+      // The scorer put a different batter at the crease. If the batter he replaces has not faced a ball or scored,
+      // he was only picked by mistake: Y takes his place in the batting order, and X (if he bats later) is listed
+      // when he really comes in, not as an opener.
+      const replacedId = ball.role === "nonStriker" ? nonStriker : striker;
+      const rep = batMap.get(replacedId);
       if (ball.role === "nonStriker") nonStriker = ball.inId;
       else striker = ball.inId;
-      bat(ball.inId);
+      if (rep && replacedId !== ball.inId && !rep.out && rep.balls === 0 && rep.runs === 0 && !batMap.has(ball.inId)) {
+        const at = batOrder.indexOf(replacedId);
+        batMap.delete(replacedId);
+        batMap.set(ball.inId, { id: ball.inId, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: null, bowlerId: null, fielderId: null });
+        if (at >= 0) batOrder.splice(at, 1, ball.inId);
+        else batOrder.push(ball.inId);
+      } else {
+        bat(ball.inId);
+      }
+      continue;
+    }
+
+    if (isRetire(ball)) {
+      // Not a delivery: no ball, no runs, no bowler involved, no strike change.
+      wickets += 1;
+      const retId = ball.dismissedId && (ball.dismissedId === striker || ball.dismissedId === nonStriker) ? ball.dismissedId : striker;
+      const retRow = bat(retId);
+      retRow.out = true;
+      retRow.dismissal = "Retired Hurt";
+      fow.push({ wicket: wickets, runs: total, batsmanId: retId, overs: oversText(legal) });
+      deliveries.push({
+        overIndex: overIdx, legalBefore: legal, batterId: retId, bowlerId: ball.bowlerId, batRuns: 0, shot: null, zone: null,
+        overthrow: 0, overthrowType: null, wicketBall: true, teamRuns: 0, extraType: null, noBallRunType: null, legal: false,
+        isWicket: true, dismissalType: "Retired Hurt", outId: retId, fielderId: null, fielder2Id: null, bowlerCredited: false,
+        byeRuns: 0, chargedRuns: 0, retire: true,
+      });
+      if (ball.newBatsmanId) {
+        if (retId === striker) striker = ball.newBatsmanId;
+        else nonStriker = ball.newBatsmanId;
+        bat(ball.newBatsmanId);
+      }
       continue;
     }
 

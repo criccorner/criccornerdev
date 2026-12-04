@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "../../auth/AuthContext";
 import { listAllFeedback, listUsers } from "../../admin/store";
@@ -53,7 +53,7 @@ export default function AdminHomeScreen({ navigation }) {
 
   return (
     <AdminGuard>
-      <View style={styles.container}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           <Stat label="Open items" value={stats.open} />
           <Stat label="Users" value={stats.users} />
@@ -70,13 +70,15 @@ export default function AdminHomeScreen({ navigation }) {
           <Row label="📁 What I created" hint="Players, teams and tournaments I own" onPress={() => navigation.navigate("AdminMyRecords")} />
           <Row label="🕒 User activity log" hint="Logins, screen visits, features used and actions, by date" onPress={() => navigation.navigate("AdminActivity")} />
         </Card>
-      </View>
+      </ScrollView>
     </AdminGuard>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
+  scroll: { flex: 1, backgroundColor: colors.background },
+  // The list is taller than a phone screen, so it scrolls; the bottom padding keeps the last row clear of the tab bar.
+  container: { padding: spacing.md, paddingBottom: spacing.xl * 2 },
   statValue: { fontSize: 22, fontWeight: "800", color: colors.primary },
   row: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
 });

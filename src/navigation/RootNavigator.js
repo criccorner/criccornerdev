@@ -31,6 +31,7 @@ import AttendanceScreen from "../screens/AttendanceScreen";
 import NotificationsScreen from "../screens/NotificationsScreen";
 import ProfileStack from "./ProfileStack";
 import MyStatsScreen from "../screens/stats/MyStatsScreen";
+import LeaderboardScreen from "../screens/LeaderboardScreen";
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -131,6 +132,7 @@ function HomeStack() {
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen name="HomeMain" component={HomeScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "Notifications" }} />
+      <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ title: "Leaderboard" }} />
     </Stack.Navigator>
   );
 }

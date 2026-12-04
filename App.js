@@ -2,6 +2,7 @@ import "react-native-gesture-handler";
 import "./src/utils/webAlert";
 import React, { useEffect, useState } from "react";
 import { View, ActivityIndicator } from "react-native";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { loadSavedTheme } from "./src/theme/themeStore";
 
 // The saved theme must be applied BEFORE any screen is loaded (screens read the
@@ -26,5 +27,9 @@ export default function App() {
       </View>
     );
   }
-  return <Root />;
+  return (
+    <KeyboardProvider>
+      <Root />
+    </KeyboardProvider>
+  );
 }

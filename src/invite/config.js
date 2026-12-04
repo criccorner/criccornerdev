@@ -12,5 +12,6 @@
 // APP_DOWNLOAD_URL: where people can download the app (optional). It is added to the
 //   invite message as "No app yet?".
 // ---------------------------------------------------------------------------
-export const INVITE_WEB_BASE = "";
-export const APP_DOWNLOAD_URL = "";
+export const INVITE_WEB_BASE = "https://criccorner.github.io/criccornerdev/join.html";
+export const APP_DOWNLOAD_URL = "https://play.google.com/store/apps/details?id=com.criccorner";
+export const APP_STORE_URL = "https://apps.apple.com/app/id6840869156";

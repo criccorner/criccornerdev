@@ -1,7 +1,7 @@
 // Team invite links: building them, reading them, and remembering one that
 // arrived before the player was logged in.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { INVITE_WEB_BASE, APP_DOWNLOAD_URL } from "./config";
+import { INVITE_WEB_BASE, APP_DOWNLOAD_URL, APP_STORE_URL } from "./config";
 
 export const SCHEME = "criccorner";
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no look-alikes (0/O, 1/I/L)
@@ -13,7 +13,7 @@ export function makeInviteCode(len = 10, rand = Math.random) {
 }
 
 // { app, web, link, message } for a team that has an inviteCode.
-export function buildInviteLinks(team, { webBase = INVITE_WEB_BASE, downloadUrl = APP_DOWNLOAD_URL } = {}) {
+export function buildInviteLinks(team, { webBase = INVITE_WEB_BASE, downloadUrl = APP_DOWNLOAD_URL, storeUrl = APP_STORE_URL } = {}) {
   if (!team || !team.inviteCode) return null;
   const t = encodeURIComponent(team.id);
   const c = encodeURIComponent(team.inviteCode);
@@ -22,7 +22,10 @@ export function buildInviteLinks(team, { webBase = INVITE_WEB_BASE, downloadUrl 
   const web = base ? `${base}${base.includes("?") ? "&" : "?"}t=${t}&c=${c}` : null;
   const link = web || app;
   const lines = [`Join ${team.name} on CricCorner 🏏`, "", `Tap to join the team: ${link}`];
-  if (downloadUrl && downloadUrl.trim()) lines.push("", `No app yet? Get it here: ${downloadUrl.trim()}`);
+  const stores = [];
+  if (downloadUrl && downloadUrl.trim()) stores.push(`Android: ${downloadUrl.trim()}`);
+  if (storeUrl && storeUrl.trim()) stores.push(`iPhone: ${storeUrl.trim()}`);
+  if (stores.length) lines.push("", "No app yet? Get it here:", ...stores);
   return { app, web, link, message: lines.join("\n") };
 }
 

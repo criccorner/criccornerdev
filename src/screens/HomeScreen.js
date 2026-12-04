@@ -81,6 +81,7 @@ export default function HomeScreen({ navigation }) {
           <QuickAction label="👥 Create a team" onPress={() => navigation.navigate("Teams", { screen: "CreateTeam" })} />
           <QuickAction label="🗓️ Schedule a match" onPress={() => navigation.navigate("Matches", { screen: "ScheduleMatch" })} />
           <QuickAction label="🏆 Create a tournament" onPress={() => navigation.navigate("Tournaments", { screen: "CreateTournament" })} />
+          <QuickAction label="🏅 Leaderboard (best players on CricCorner)" onPress={() => navigation.navigate("Leaderboard")} />
         </Card>
         <CopyrightFooter onOpenTerms={() => navigation.navigate("Profile", { screen: "Legal" })} />
         </>

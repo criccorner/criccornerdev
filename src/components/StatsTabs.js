@@ -13,7 +13,7 @@ const COLS = {
 };
 
 // Statistics for a team or tournament: Batting / Bowling / Fielding tabs, "Arrange by" chips and a table.
-export default function StatsTabs({ matches, teamId, nameOf, onPlayerPress }) {
+export default function StatsTabs({ matches, teamId, nameOf, onPlayerPress, ranked = false }) {
   const [tab, setTab] = useState("bat");
   const [sort, setSort] = useState({ bat: "runs", bowl: "wk", field: "ct" });
   const all = useMemo(() => computeLeaderboards(matches, teamId), [matches, teamId]);
@@ -46,9 +46,9 @@ export default function StatsTabs({ matches, teamId, nameOf, onPlayerPress }) {
               <Text style={[styles.name, styles.head]}>Player Name</Text>
               {cols.map(([h]) => <Text key={h} style={[styles.cell, styles.head]}>{h}</Text>)}
             </View>
-            {rows.map((r) => (
+            {rows.map((r, i) => (
               <Pressable key={r.id} style={styles.row} onPress={onPlayerPress ? () => onPlayerPress(r.id) : undefined}>
-                <Text style={styles.name} numberOfLines={1}>{nameOf(r.id)}</Text>
+                <Text style={styles.name} numberOfLines={1}>{ranked ? `${i + 1}. ` : ""}{nameOf(r.id)}</Text>
                 {cols.map(([h, f]) => <Text key={h} style={styles.cell}>{String(f(r))}</Text>)}
               </Pressable>
             ))}

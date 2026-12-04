@@ -36,6 +36,9 @@ export function createInnings({ battingTeamId, bowlingTeamId, strikerId, nonStri
   };
 }
 
+// A batter retiring is not a delivery: no ball is bowled, so nothing is added to the over, the bowler or the batter's balls.
+export const isRetire = (ball) => !!ball && !ball.type && !!ball.isWicket && ball.dismissalType === "Retired Hurt";
+
 function isLegalDelivery(ball) {
   return ball.extraType !== EXTRA_TYPES.WIDE && ball.extraType !== EXTRA_TYPES.NO_BALL;
 }
@@ -83,6 +86,23 @@ export function computeInningsSummary(innings) {
       ensureBatsman(ball.inId);
       if (ball.role === "nonStriker") nonStriker = ball.inId;
       else striker = ball.inId;
+      continue;
+    }
+
+    if (isRetire(ball)) {
+      // The batter leaves the crease and the next one walks in. No ball counted, no runs, no strike change,
+      // and the bowler is not credited.
+      wickets += 1;
+      if (ball.lastWicket) allOut = true;
+      const retId = ball.dismissedId && (ball.dismissedId === striker || ball.dismissedId === nonStriker) ? ball.dismissedId : striker;
+      ensureBatsman(retId);
+      batsmenStats[retId].out = true;
+      batsmenStats[retId].howOut = "Retired Hurt";
+      if (ball.newBatsmanId) {
+        if (retId === striker) striker = ball.newBatsmanId;
+        else nonStriker = ball.newBatsmanId;
+        ensureBatsman(ball.newBatsmanId);
+      }
       continue;
     }
 
@@ -149,7 +169,7 @@ export function computeInningsSummary(innings) {
     if (ball.isWicket) {
       wickets += 1;
       if (ball.lastWicket) allOut = true;
-      if (ball.dismissalType !== "Run Out") bowlerStats[ball.bowlerId].wickets += 1;
+      if (ball.dismissalType !== "Run Out" && ball.dismissalType !== "Retired Hurt") bowlerStats[ball.bowlerId].wickets += 1;
       // Run out: the batters may have crossed before the throw, and it can be either batter.
       if (ball.dismissalType === "Run Out" && (runs + ot) % 2 === 1) [striker, nonStriker] = [nonStriker, striker];
       const outId = ball.dismissedId && (ball.dismissedId === striker || ball.dismissedId === nonStriker) ? ball.dismissedId : striker;

@@ -3,6 +3,7 @@
 // Runs are the runs that ball added to the score (extras and overthrows included).
 
 export function ballToken(b) {
+  if (b.isWicket && b.dismissalType === "Retired Hurt") return "Ret";
   const runs = b.runs || 0;
   const ot = b.overthrow || 0;
   const wicket = !!b.isWicket;
@@ -25,7 +26,7 @@ export function ballToken(b) {
   return runs + ot ? `${base}W` : "W";
 }
 
-const isLegal = (b) => b.extraType !== "wide" && b.extraType !== "noball";
+const isLegal = (b) => b.extraType !== "wide" && b.extraType !== "noball" && !(b.isWicket && b.dismissalType === "Retired Hurt");
 
 // [{ over (1-based), tokens: [...], bowlerId }] for the last `count` overs, oldest first.
 // Only deliveries are listed (strike swaps and bowler picks are not balls).

@@ -21,10 +21,17 @@ export function notificationsFor({ matches, teams, players, access, now, seen })
     const sides = access.correctionSides(m).filter((s) => !isLocked(m, s));
     if (sides.length) toConfirm.push({ match: m, sides });
   }
+  // Invitations to join a team that were sent to one of your players and are still waiting for an answer.
+  const invites = [];
+  for (const t of teams || []) {
+    for (const r of t.joinRequests || []) {
+      if (r.status === "pending" && access.myPlayerIds && access.myPlayerIds.has(r.playerId)) invites.push({ team: t, request: r, playerId: r.playerId });
+    }
+  }
   const isNew = (kind, matchId, playerId) => !(seen && seen.has(notifKey(kind, matchId, playerId)));
   // The number on the bell: only the ones you haven't opened yet.
-  const count = pending.filter((x) => isNew("ask", x.match.id, x.playerId)).length + toConfirm.filter((x) => isNew("xi", x.match.id)).length;
-  return { pending, picked, toConfirm, count };
+  const count = pending.filter((x) => isNew("ask", x.match.id, x.playerId)).length + toConfirm.filter((x) => isNew("xi", x.match.id)).length + invites.filter((x) => isNew("inv", x.request.id)).length;
+  return { pending, picked, toConfirm, invites, count };
 }
 
 export default function NotificationsScreen({ navigation }) {
@@ -47,7 +54,15 @@ export default function NotificationsScreen({ navigation }) {
     markSeen(user && user.id, notifKey("ask", matchId, playerId));
     dispatch({ type: "SET_AVAILABILITY", payload: { playerId, matchId, status } });
   };
-  const empty = !n.pending.length && !n.picked.length && !n.toConfirm.length;
+  const openInvite = (team, request) => {
+    markSeen(user && user.id, notifKey("inv", request.id));
+    navigation.navigate("Teams", { screen: "TeamDetail", params: { teamId: team.id } });
+  };
+  const respondInvite = (team, request, accept) => {
+    markSeen(user && user.id, notifKey("inv", request.id));
+    dispatch({ type: "RESPOND_JOIN_REQUEST", payload: { teamId: team.id, requestId: request.id, accept } });
+  };
+  const empty = !n.pending.length && !n.picked.length && !n.toConfirm.length && !n.invites.length;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.md }}>
@@ -58,7 +73,28 @@ export default function NotificationsScreen({ navigation }) {
         </Card>
       ) : null}
 
-      {n.pending.length ? <Text style={typography.label}>ARE YOU AVAILABLE?</Text> : null}
+      {n.invites.length ? <Text style={typography.label}>TEAM INVITATIONS</Text> : null}
+      {n.invites.map(({ team, request, playerId }) => {
+        const p = (players || []).find((x) => x.id === playerId);
+        return (
+          <Card key={request.id}>
+            <Pressable onPress={() => openInvite(team, request)}>
+              <Text style={styles.title}>{!seen.has(notifKey("inv", request.id)) ? "🔵 " : ""}You're invited to join {team.name}</Text>
+              <Text style={typography.muted}>{p && p.name ? `Invitation for ${p.name}` : "Tap to see the team"}</Text>
+            </Pressable>
+            <View style={styles.chips}>
+              <Pressable onPress={() => respondInvite(team, request, true)} style={styles.chip} accessibilityRole="button">
+                <Text style={styles.chipText}>✅ Accept</Text>
+              </Pressable>
+              <Pressable onPress={() => respondInvite(team, request, false)} style={styles.chip} accessibilityRole="button">
+                <Text style={styles.chipText}>❌ Decline</Text>
+              </Pressable>
+            </View>
+          </Card>
+        );
+      })}
+
+      {n.pending.length ? <Text style={[typography.label, n.invites.length ? { marginTop: spacing.md } : null]}>ARE YOU AVAILABLE?</Text> : null}
       {n.pending.map(({ match, playerId, side }) => (
         <Card key={`${match.id}-${playerId}`}>
           <Pressable onPress={() => open(match, "ask", playerId)}>

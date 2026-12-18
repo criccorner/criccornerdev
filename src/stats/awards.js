@@ -1,6 +1,7 @@
 // Match awards, team records and the team's Cricket Hall of Fame.
 // Pure functions over the saved ball-by-ball data. Nothing is stored: these are
 // worked out each time, so they stay right after a captain correction.
+import { resultOf } from "../utils/matchResult";
 import { buildScorecard } from "../utils/scorecard";
 import { squadIds } from "../utils/squads";
 
@@ -143,12 +144,10 @@ export function matchAwards(match, teams) {
 export function matchOutcomeFor(match, teamId) {
   if (!match || match.status !== "completed") return null;
   if (match.teamAId !== teamId && match.teamBId !== teamId) return null;
-  if (/^(no result|abandon)/i.test(match.result || "") || !match.innings1 || !match.innings2) return "nr";
-  const t1 = buildScorecard(match.innings1).total;
-  const t2 = buildScorecard(match.innings2).total;
-  if (t1 === t2) return "tied";
-  const winner = t2 > t1 ? match.innings2.battingTeamId : match.innings1.battingTeamId;
-  return winner === teamId ? "won" : "lost";
+  const r = resultOf(match);
+  if (!r || r.kind === "nr") return "nr";
+  if (r.kind === "tied") return "tied";
+  return r.winnerId === teamId ? "won" : "lost";
 }
 
 export function teamRecord(matches, teamId) {

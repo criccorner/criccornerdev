@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import PagedFlatList from "../../components/PagedFlatList";
 import { View, Text, TextInput, FlatList, Pressable, StyleSheet } from "react-native";
 import AdminGuard from "./AdminGuard";
 import Card from "../../components/Card";
@@ -38,10 +39,10 @@ export default function AdminRecordsScreen({ navigation }) {
         {results ? (
           <>
             <Text style={[typography.muted, { marginVertical: spacing.sm }]}>
-              {results.length} record{results.length === 1 ? "" : "s"} found{results.length > MAX ? ` (showing the first ${MAX})` : ""}
+              {results.length} record{results.length === 1 ? "" : "s"} found
             </Text>
-            <FlatList
-              data={results.slice(0, MAX)}
+            <PagedFlatList
+              data={results}
               keyExtractor={(r) => r.type + r.id}
               contentContainerStyle={{ paddingBottom: spacing.xl }}
               ListEmptyComponent={<Text style={[typography.muted, { textAlign: "center", marginTop: spacing.lg }]}>Nothing matches.</Text>}

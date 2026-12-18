@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import ShowMore, { usePaged } from "../../components/ShowMore";
 import { View, Text, Image, TextInput, Pressable, ScrollView, Alert, StyleSheet } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import AdminGuard from "../admin/AdminGuard";
@@ -16,6 +17,7 @@ const TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Re
 export default function AdminMarketplaceScreen() {
   const [tab, setTab] = useState("pending");
   const [items, setItems] = useState(null);
+  const pg = usePaged(items || [], tab);
   const [reasons, setReasons] = useState({});
   const [expiry, setExpiry] = useState({}); // listing id -> "YYYY-MM-DD"
   const [busyId, setBusyId] = useState(null);
@@ -61,7 +63,7 @@ export default function AdminMarketplaceScreen() {
         <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }} keyboardShouldPersistTaps="handled">
           {items === null ? <Text style={typography.muted}>Loading…</Text> : null}
           {items && items.length === 0 ? <Text style={typography.muted}>No {tab} requests.</Text> : null}
-          {(items || []).map((l) => (
+          {pg.rows.map((l) => (
             <Card key={l.id} style={{ marginTop: spacing.sm }}>
               <View style={{ flexDirection: "row" }}>
                 <Image source={{ uri: l.imageUrl }} style={styles.image} />
@@ -113,6 +115,7 @@ export default function AdminMarketplaceScreen() {
               </View>
             </Card>
           ))}
+          <ShowMore hasMore={pg.hasMore} left={pg.left} onPress={pg.more} />
         </ScrollView>
       </View>
     </AdminGuard>

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import PagedFlatList from "../components/PagedFlatList";
 import { View, Text, TextInput, FlatList, StyleSheet } from "react-native";
 import { useAllState } from "../context/AppContext";
 import Card from "../components/Card";
@@ -17,7 +18,7 @@ export default function FindGroundsScreen() {
     <View style={styles.container}>
       <Text style={typography.muted}>Grounds with no match scheduled from {w.from} to {w.to} ({shown.length})</Text>
       <TextInput value={q} onChangeText={setQ} placeholder="Search by ground or city" placeholderTextColor={colors.textMuted} style={styles.input} />
-      <FlatList
+      <PagedFlatList
         data={shown}
         keyExtractor={(g) => g.name}
         ListEmptyComponent={<Text style={[typography.muted, { marginTop: spacing.md }]}>No available grounds found.</Text>}

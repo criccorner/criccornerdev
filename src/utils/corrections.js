@@ -16,7 +16,7 @@
 //     after).
 // Scores never change, so the result of a finished match stays correct.
 
-import { DISMISSAL_TYPES } from "./cricketEngine";
+import { DISMISSAL_TYPES, isRetire } from "./cricketEngine";
 import { buildScorecard } from "./scorecard";
 
 const NO_FIELDER = ["Bowled", "LBW", "Hit Wicket", "Retired Hurt"];
@@ -39,7 +39,7 @@ function replaceInInnings(inn, from, to) {
     keeperId: swap(inn.keeperId, from, to) || null,
     bowlerChangesPerOver: per,
     balls: (inn.balls || []).map((b) => {
-      if (b.type === "swap") return b;
+      if (b.type === "swap" || b.type === "penalty") return b;
       if (b.type === "batter") return { ...b, inId: swap(b.inId, from, to) };
       if (b.type === "bowler") return { ...b, bowlerId: swap(b.bowlerId, from, to) };
       return {
@@ -114,7 +114,7 @@ function swapInInnings(inn, a, b, doBat, doBowl) {
     openers: doBat ? { strikerId: x(inn.openers.strikerId), nonStrikerId: x(inn.openers.nonStrikerId) } : inn.openers,
     bowlerChangesPerOver: per,
     balls: (inn.balls || []).map((ball) => {
-      if (ball.type === "swap") return ball;
+      if (ball.type === "swap" || ball.type === "penalty") return ball;
       if (ball.type === "batter") return doBat ? { ...ball, inId: x(ball.inId) } : ball;
       if (ball.type === "bowler") return doBowl ? { ...ball, bowlerId: x(ball.bowlerId) } : ball;
       return {
@@ -222,7 +222,7 @@ function overIndexByEntry(innings) {
   let legal = 0;
   return (innings.balls || []).map((b) => {
     const over = Math.floor(legal / 6);
-    if (!b.type && b.extraType !== "wide" && b.extraType !== "noball") legal += 1;
+    if (!b.type && b.extraType !== "wide" && b.extraType !== "noball" && !isRetire(b)) legal += 1;
     return over;
   });
 }
@@ -240,10 +240,10 @@ export function oversOf(innings) {
   const opening = innings.bowlerChangesPerOver && innings.bowlerChangesPerOver[0];
   if (opening) push(slot(0), opening);
   innings.balls.forEach((b, i) => {
-    if (b.type === "swap" || b.type === "batter") return;
+    if (b.type === "swap" || b.type === "batter" || b.type === "penalty") return;
     const o = slot(idx[i]);
     push(o, b.bowlerId);
-    if (!b.type && b.extraType !== "wide" && b.extraType !== "noball") o.balls += 1;
+    if (!b.type && b.extraType !== "wide" && b.extraType !== "noball" && !isRetire(b)) o.balls += 1;
   });
   return [...map.values()]
     .sort((a, b) => a.over - b.over)
@@ -303,7 +303,7 @@ export function replaceBowler(innings, fromId, toId, ctx) {
     ...innings,
     bowlerChangesPerOver: per,
     balls: (innings.balls || []).map((b) => {
-      if (b.type === "swap" || b.type === "batter") return b;
+      if (b.type === "swap" || b.type === "batter" || b.type === "penalty") return b;
       return { ...b, bowlerId: swap(b.bowlerId, fromId, toId) };
     }),
   };

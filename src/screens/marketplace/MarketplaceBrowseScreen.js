@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
+import ShowMore, { usePaged } from "../../components/ShowMore";
 import { View, Text, Image, Pressable, ScrollView, Linking, StyleSheet } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import Card from "../../components/Card";
@@ -18,7 +19,9 @@ export default function MarketplaceBrowseScreen() {
       return () => { alive = false; };
     }, [])
   );
-  const groups = useMemo(() => groupByCategory(items || []).filter((g) => !only || g.category === only), [items, only]);
+  const filtered = useMemo(() => (items || []).filter((l) => !only || l.category === only), [items, only]);
+  const pg = usePaged(filtered, only || "all");
+  const groups = useMemo(() => groupByCategory(pg.rows), [pg.rows]);
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: spacing.md }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -54,6 +57,7 @@ export default function MarketplaceBrowseScreen() {
           ))}
         </View>
       ))}
+      <ShowMore hasMore={pg.hasMore} left={pg.left} onPress={pg.more} />
       <Text style={styles.note}>CricCorner only lists these businesses and services. It does not endorse them or take part in any dealing between you and the seller.</Text>
     </ScrollView>
   );

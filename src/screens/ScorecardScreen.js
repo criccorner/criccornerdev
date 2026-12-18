@@ -1,7 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useViews } from "../views/useViews";
+import { useRenamePlayer } from "../components/RenamePlayer";
 import TransferScoring from "../components/TransferScoring";
 import { matchWhen } from "../utils/datetime";
 import ShareButton from "../share/ShareButton";
+import MatchTools from "../components/MatchTools";
+import DlsStrip from "../components/DlsStrip";
+import { conditionsText } from "../utils/matchConditions";
 import { View, Text, ScrollView, Pressable, StyleSheet, Alert } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { roleTag } from "../utils/squads";
@@ -62,14 +67,14 @@ function WheelCard({ sc, match, nameOf }) {
   );
 }
 
-function InningsView({ innings, number, match, teams, players, onPlayer }) {
+function InningsView({ innings, number, match, teams, players, onPlayer, nameProps }) {
   const sc = buildScorecard(innings);
   if (!sc) return null;
   const nameOf = (id) => players.find((p) => p.id === id)?.name || "Unknown";
   const tagged = (id) => nameOf(id) + roleTag(match, id);
   // A name that opens that player's profile and stats.
   const link = (id, text, extra) => (
-    <Text onPress={onPlayer ? () => onPlayer(id) : undefined} style={[styles.name, onPlayer && styles.nameLink, extra]}>
+    <Text {...(nameProps ? nameProps(id, onPlayer ? () => onPlayer(id) : undefined) : { onPress: onPlayer ? () => onPlayer(id) : undefined })} style={[styles.name, onPlayer && styles.nameLink, extra]}>
       {text}
     </Text>
   );
@@ -125,7 +130,7 @@ function InningsView({ innings, number, match, teams, players, onPlayer }) {
         })}
         <View style={[styles.row, styles.totalRow]}>
           <Text style={[styles.name, { flex: 3 }]}>
-            Extras <Text style={styles.sub}>(wd {sc.extras.wide}, nb {sc.extras.noball}, b {sc.extras.bye}, lb {sc.extras.legbye})</Text>
+            Extras <Text style={styles.sub}>(wd {sc.extras.wide}, nb {sc.extras.noball}, b {sc.extras.bye}, lb {sc.extras.legbye}{sc.extras.penalty ? `, pen ${sc.extras.penalty}` : ""})</Text>
           </Text>
           <Td bold>{sc.extrasTotal}</Td>
         </View>
@@ -139,7 +144,7 @@ function InningsView({ innings, number, match, teams, players, onPlayer }) {
           <Text style={[typography.muted, { marginTop: spacing.sm }]}>
             <Text style={{ fontWeight: "700" }}>Yet to bat: </Text>
             {yetToBat.map((p, i) => (
-              <Text key={p.id} onPress={onPlayer ? () => onPlayer(p.id) : undefined} style={onPlayer ? styles.nameLink : undefined}>
+              <Text key={p.id} {...(nameProps ? nameProps(p.id, onPlayer ? () => onPlayer(p.id) : undefined) : { onPress: onPlayer ? () => onPlayer(p.id) : undefined })} style={onPlayer ? styles.nameLink : undefined}>
                 {i ? ", " : ""}
                 {p.name}
               </Text>
@@ -219,8 +224,10 @@ export default function ScorecardScreen({ route }) {
   const access = useAccess();
   const { user } = useAuth();
   const [picked, setPicked] = useState(null);
-
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const { nameProps, modal: renameModal } = useRenamePlayer();
   const match = matches.find((m) => m.id === matchId);
+  const views = useViews(matchId, { count: true, live: !!match && match.status === "live" });
   if (!match) return null;
 
   const teamA = teams.find((t) => t.id === match.teamAId);
@@ -288,6 +295,7 @@ export default function ScorecardScreen({ route }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {renameModal}
       <SponsorBanner tournament={tournament} place={matchPlace(match, tournament)} />
       <ScrollView contentContainerStyle={{ padding: spacing.md }}>
         <ShareButton kind="match" id={match.id} name={`${(teams.find((t) => t.id === match.teamAId) || {}).name || "Team A"} vs ${(teams.find((t) => t.id === match.teamBId) || {}).name || "Team B"}`} label="🔗 Share this match" style={{ alignSelf: "flex-start", marginBottom: spacing.sm }} />
@@ -300,12 +308,16 @@ export default function ScorecardScreen({ route }) {
           <Text style={[typography.muted, { textAlign: "center", marginTop: 2 }]}>
             {match.overs} overs · {match.venue || "Venue TBD"} · {matchWhen(match)}
           </Text>
+          <Text style={[typography.muted, { textAlign: "center", marginTop: 2 }]}>{conditionsText(match)}</Text>
+          {views != null ? <Text style={[typography.muted, { textAlign: "center", marginTop: 2, fontWeight: "700" }]}>👁 {views} {views === 1 ? "view" : "views"}</Text> : null}
           {tossWinner ? (
             <Text style={[typography.muted, { textAlign: "center", marginTop: 2 }]}>
               {tossWinner.name} won the toss and chose to {match.tossDecision === "bat" ? "bat" : "bowl"}
             </Text>
           ) : null}
           {match.result ? <Text style={styles.result}>{match.result}</Text> : null}
+          {match.status === "completed" && match.endReason ? <Text style={[typography.muted, { textAlign: "center", marginTop: 2 }]}>Reason: {match.endReason}</Text> : null}
+          {match.status === "live" && match.currentInnings === 2 ? <View style={{ alignSelf: "stretch" }}><DlsStrip match={match} /></View> : null}
         </Card>
 
         {match.status === "scheduled" ? (
@@ -364,11 +376,11 @@ export default function ScorecardScreen({ route }) {
               </View>
             ) : null}
             <BattingBowling innings={innings} live={match.status === "live" && active === match.currentInnings} teams={teams} />
-            <InningsView innings={innings} number={active} match={match} teams={teams} players={players} onPlayer={(playerId) => navigation.navigate("PlayerStats", { playerId })} />
+            <InningsView nameProps={nameProps} innings={innings} number={active} match={match} teams={teams} players={players} onPlayer={(playerId) => navigation.navigate("PlayerStats", { playerId })} />
           </>
         )}
 
-        {match.status !== "completed" && access.mayClone(match.id) ? (
+        {access.mayClone(match.id) || access.canEdit("matches", match.id) ? (
           <Pressable onPress={() => navigation.navigate("EditMatch", { matchId: match.id })} style={styles.editBtn}>
             <Text style={styles.editText}>✏️ Edit match details</Text>
           </Pressable>
@@ -404,11 +416,12 @@ export default function ScorecardScreen({ route }) {
           </Pressable>
         ) : null}
 
-        {match.status === "live" && access.mayScore(match) ? (
-          <Pressable onPress={confirmNoResult} style={styles.editBtn}>
-            <Text style={styles.editText}>🌧️ End match as "No result"</Text>
+        {(match.status === "live" && access.mayScore(match)) || (match.status === "scheduled" && access.canEdit("matches", match.id)) ? (
+          <Pressable onPress={() => setToolsOpen(true)} style={styles.editBtn}>
+            <Text style={styles.editText}>🛠 Match tools: penalty, reduce overs, end match</Text>
           </Pressable>
         ) : null}
+        <MatchTools visible={toolsOpen} onClose={() => setToolsOpen(false)} match={match} />
 
         {mayDelete ? (
           <Pressable onPress={confirmDelete} style={styles.deleteBtn}>

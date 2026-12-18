@@ -50,7 +50,7 @@ export function computeInningsSummary(innings) {
   let wickets = 0;
   let allOut = false; // a wicket fell with nobody left to bat
   let legalBallCount = 0;
-  const extrasBreakdown = { wide: 0, noball: 0, bye: 0, legbye: 0 };
+  const extrasBreakdown = { wide: 0, noball: 0, bye: 0, legbye: 0, penalty: 0 };
   const batsmenStats = {};
   const bowlerStats = {};
 
@@ -79,6 +79,12 @@ export function computeInningsSummary(innings) {
     if (ball.type === "bowler") {
       currentBowler = ball.bowlerId;
       bowlerAssigned = true;
+      continue;
+    }
+    if (ball.type === "penalty") {
+      // Penalty runs (e.g. 5 for a breach of the Laws) go straight into the total as extras. No ball, no batter, no bowler.
+      totalRuns += ball.runs || 0;
+      extrasBreakdown.penalty += ball.runs || 0;
       continue;
     }
     if (ball.type === "batter") {
@@ -271,6 +277,14 @@ export function undoLastBall(innings) {
   return { ...trimmed, bowlerChangesPerOver: kept };
 }
 
+// Penalty runs awarded to the team batting this innings (a breach of the Laws, slow over rate, ...). The reason is kept.
+export function addPenalty(innings, runs, reason) {
+  const r = Math.max(0, Math.min(50, Math.floor(Number(runs) || 0)));
+  if (!r) return innings;
+  const text = typeof reason === "string" ? reason.trim().slice(0, 120) : "";
+  return { ...innings, balls: [...innings.balls, { type: "penalty", runs: r, reason: text || null, at: Date.now() }] };
+}
+
 // Choose the bowler for the over just starting ("start"), or swap the bowler
 // part-way through ("change"). Balls already bowled keep their own bowler.
 export function setBowler(innings, bowlerId) {
@@ -331,6 +345,7 @@ export function describeEntry(e, nameOf) {
     const who = nameOf ? ` (${nameOf(e.inId)})` : "";
     return `${e.role === "nonStriker" ? "non-striker" : "striker"} change${who}`;
   }
+  if (e.type === "penalty") return `${e.runs} penalty run${e.runs === 1 ? "" : "s"}${e.reason ? ` (${e.reason})` : ""}`;
   if (e.type === "bowler") {
     const who = nameOf ? ` (${nameOf(e.bowlerId)})` : "";
     return `${e.kind === "start" ? "bowler selection" : "bowler change"}${who}`;

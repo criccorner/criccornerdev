@@ -219,6 +219,16 @@ export function guardAction(raw, access, user, action, { fingerprint, canDeleteM
       return mayDeleteItem(raw, access, user, "teams", p.teamId) ? action : null;
     case "DELETE_TOURNAMENT":
       return mayDeleteItem(raw, access, user, "tournaments", p.tournamentId) ? action : null;
+    case "RENAME_PLAYER": {
+      if (can("players", p.playerId)) return action;
+      // a Quick Match placeholder can be named by the scorer or a captain of a match it plays in
+      const pl = (raw.players || []).find((x) => x.id === p.playerId);
+      if (!pl || !pl.quick) return null;
+      const ok = (raw.matches || []).some((m) =>
+        ((m.squadA || []).includes(pl.id) || (m.squadB || []).includes(pl.id)) &&
+        (mayScore(raw, access, user, m) || access.myPlayerIds.has(m.captainA) || access.myPlayerIds.has(m.captainB) || can("matches", m.id)));
+      return ok ? action : null;
+    }
     case "CLONE_MATCH":
       return mayCloneMatch(access, p.matchId) ? action : null;
     case "SET_AVAILABILITY": {

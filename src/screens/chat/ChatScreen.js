@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, ScrollView, Pressable, Keyboard, Alert, Platform, StyleSheet } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { useKeyboardOverlap } from "../../utils/useKeyboardOverlap";
 import { useFocusEffect } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../auth/AuthContext";
 import { colors, spacing, typography, radius } from "../../utils/theme";
 import { fetchThread, sendMessage, markRead, resolveTarget } from "../../chat/store";
@@ -18,6 +19,9 @@ export default function ChatScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState(p.otherId ? "ready" : "finding"); // finding | ready | none
   const scroll = useRef(null);
+  const insets = useSafeAreaInsets();
+  // Lifts the text box above the keyboard by measuring how much of this screen the keyboard covers.
+  const { ref: boxRef, pad: kbPad, kbOpen } = useKeyboardOverlap();
   const [blocked, setBlocked] = useState(false); // I have blocked this person
   // The keyboard is handled by react-native-keyboard-controller (KeyboardAvoidingView below), which reads the real keyboard
   // size from Android / iOS itself. We only scroll to the newest message when the keyboard opens.
@@ -102,7 +106,8 @@ export default function ChatScreen({ route, navigation }) {
     );
   }
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={{ flex: 1, backgroundColor: colors.background }}>
+    <View ref={boxRef} collapsable={false} style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, paddingBottom: kbPad }}>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: spacing.md }} onContentSizeChange={() => scroll.current && scroll.current.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled">
         {blocked ? <Text style={[typography.muted, { textAlign: "center" }]}>You blocked this person, so their messages are hidden. Open ⋯ at the top to unblock.</Text> : null}
         {!blocked && msgs.length === 0 ? <Text style={[typography.muted, { textAlign: "center" }]}>Say hello 👋 - messages here are private between the two of you.</Text> : null}
@@ -118,13 +123,14 @@ export default function ChatScreen({ route, navigation }) {
           );
         })}
       </ScrollView>
-      {blocked ? null : <View style={styles.composer}>
+      {blocked ? null : <View style={[styles.composer, { paddingBottom: spacing.sm + (kbOpen ? 0 : Math.max(insets.bottom, 0)) }]}>
         <TextInput value={text} onChangeText={setText} placeholder="Type a message" placeholderTextColor={colors.textMuted} style={styles.input} multiline maxLength={1000} />
         <Pressable onPress={send} disabled={busy || !text.trim()} style={[styles.send, (busy || !text.trim()) && { opacity: 0.5 }]} accessibilityRole="button">
           <Text style={{ color: "#fff", fontWeight: "800" }}>Send</Text>
         </Pressable>
       </View>}
-    </KeyboardAvoidingView>
+    </View>
+    </View>
   );
 }
 

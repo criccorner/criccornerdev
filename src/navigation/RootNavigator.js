@@ -31,6 +31,8 @@ import AttendanceScreen from "../screens/AttendanceScreen";
 import NotificationsScreen from "../screens/NotificationsScreen";
 import ProfileStack from "./ProfileStack";
 import MyStatsScreen from "../screens/stats/MyStatsScreen";
+import OtherStatsScreen from "../screens/otherstats/OtherStatsScreen";
+import UploadOtherStatsScreen from "../screens/otherstats/UploadOtherStatsScreen";
 import LeaderboardScreen from "../screens/LeaderboardScreen";
 
 const Tab = createBottomTabNavigator();
@@ -137,6 +139,17 @@ function HomeStack() {
   );
 }
 
+function MyStatsStack() {
+  return (
+    <Stack.Navigator screenOptions={screenOptions}>
+      <Stack.Screen name="MyStatsMain" component={MyStatsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="OtherStats" component={OtherStatsScreen} options={{ title: "Other Stats" }} />
+      <Stack.Screen name="UploadOtherStats" component={UploadOtherStatsScreen} options={{ title: "Upload stats" }} />
+      <Stack.Screen name="PlayerStats" component={PlayerStatsScreen} options={{ title: "Player Stats" }} />
+    </Stack.Navigator>
+  );
+}
+
 function PlayersStack() {
   return (
     <Stack.Navigator screenOptions={screenOptions}>
@@ -208,7 +221,7 @@ export default function RootNavigator() {
       <Tab.Screen name="Teams" component={TeamsStack} options={tabOptions("Teams", "👥")} />
       <Tab.Screen name="Matches" component={MatchesStack} options={tabOptions("Matches", "🏏")} />
       <Tab.Screen name="Tournaments" component={TournamentsStack} options={tabOptions("Tourneys", "🏆")} />
-      <Tab.Screen name="MyStats" component={MyStatsScreen} options={tabOptions("My Stats", "📊")} />
+      <Tab.Screen name="MyStats" component={MyStatsStack} options={tabOptions("My Stats", "📊")} />
       <Tab.Screen name="Profile" component={ProfileStack} options={tabOptions("Profile", "👤")} />
     </Tab.Navigator>
   );

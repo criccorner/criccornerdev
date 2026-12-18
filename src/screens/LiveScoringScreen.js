@@ -1,5 +1,9 @@
 import React, { useMemo, useRef, useState } from "react";
 import TransferScoring from "../components/TransferScoring";
+import MatchTools from "../components/MatchTools";
+import DlsStrip from "../components/DlsStrip";
+import { useViews } from "../views/useViews";
+import { targetForNewInnings, dlsState } from "../utils/dls";
 import { withScorerGate } from "../components/ScorerGate";
 import { squadIds, keeperOf } from "../utils/squads";
 import FlashPressable from "../components/FlashPressable";
@@ -13,6 +17,7 @@ import SponsorBanner from "../components/SponsorBanner";
 import { matchPlace } from "../geo/cities";
 import ShotPicker from "../components/ShotPicker";
 import { recentOvers } from "../utils/overLine";
+import { useRenamePlayer } from "../components/RenamePlayer";
 import { shotLabel, OUT_ZONES } from "../utils/shots";
 import {
   computeInningsSummary,
@@ -61,6 +66,7 @@ function LiveScoringScreen({ route, navigation }) {
   const dispatch = useAppDispatch();
 
   const [wicketModal, setWicketModal] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [dismissalType, setDismissalType] = useState(null);
   const insets = useSafeAreaInsets();
   const [newBatsmanId, setNewBatsmanId] = useState(null);
@@ -106,6 +112,8 @@ function LiveScoringScreen({ route, navigation }) {
   if (latestRef.current.inn && innings === latestRef.current.inn) latestRef.current = { inn: null, at: 0 }; // the screen has caught up
   const baseInnings = () => (latestRef.current.inn && Date.now() - latestRef.current.at < 1500 ? latestRef.current.inn : innings);
 
+  const { nameProps, modal: renameModal } = useRenamePlayer();
+  const views = useViews(route && route.params && route.params.matchId, { count: false, live: true });
   if (!match || !innings || !summary) return null;
 
   const battingTeam = teams.find((t) => t.id === innings.battingTeamId);
@@ -157,17 +165,26 @@ function LiveScoringScreen({ route, navigation }) {
   const finishMatch = (finishedSummary) => {
     const team1Runs = computeInningsSummary(match.innings1).totalRuns;
     const team2Runs = finishedSummary.totalRuns;
+    const d = dlsState(match);
+    const revised = !!(d && d.revised); // overs were reduced during the match: the target came from the DLS method
+    const target = match.innings2 && match.innings2.target != null ? match.innings2.target : team1Runs + 1;
     let resultText;
-    if (team2Runs > team1Runs) {
+    let winnerId = null;
+    if (team2Runs >= target) {
       const wicketsLeft = Math.max(0, Math.min(10, battingRoster.length > 1 ? battingRoster.length - 1 : 10) - finishedSummary.wickets);
       resultText = `${battingTeam.name} won by ${wicketsLeft} wicket${wicketsLeft === 1 ? "" : "s"}`;
-    } else if (team1Runs > team2Runs) {
-      const margin = team1Runs - team2Runs;
-      resultText = `${bowlingTeam.name} won by ${margin} run${margin === 1 ? "" : "s"}`;
-    } else {
+      winnerId = battingTeam.id;
+    } else if (team2Runs === target - 1) {
       resultText = "Match tied";
+    } else {
+      const margin = target - 1 - team2Runs;
+      resultText = `${bowlingTeam.name} won by ${margin} run${margin === 1 ? "" : "s"}`;
+      winnerId = bowlingTeam.id;
     }
-    dispatch({ type: "UPDATE_MATCH", payload: { matchId, changes: { status: "completed", result: resultText } } });
+    if (revised) resultText += " (DLS)";
+    const changes = { status: "completed", result: resultText };
+    if (revised) { changes.endType = "dls"; changes.dlsWinnerId = winnerId; }
+    dispatch({ type: "UPDATE_MATCH", payload: { matchId, changes } });
     navigation.replace("Scorecard", { matchId });
   };
 
@@ -401,8 +418,8 @@ function LiveScoringScreen({ route, navigation }) {
       strikerId: ni2Striker,
       nonStrikerId: ni2NonStriker,
       bowlerId: ni2Bowler,
-      totalOvers: match.overs,
-      target: computeInningsSummary(match.innings1).totalRuns + 1,
+      totalOvers: match.innings2Overs || match.overs,
+      target: targetForNewInnings(match, match.innings2Overs || match.overs),
       keeperId: keeperOf(match, innings.battingTeamId),
     });
     dispatch({ type: "UPDATE_MATCH", payload: { matchId, changes: { currentInnings: 2, innings2 } } });
@@ -423,7 +440,7 @@ function LiveScoringScreen({ route, navigation }) {
       <ScrollView contentContainerStyle={{ padding: spacing.sm }}>
         <Card style={[styles.scoreCard, styles.tight]}>
           <Text style={styles.matchLabel}>
-            {battingTeam?.name} vs {bowlingTeam?.name} · {match.overs} overs
+            {battingTeam?.name} vs {bowlingTeam?.name} · {innings.totalOvers} overs{innings.totalOvers !== match.overs ? ` (reduced from ${match.overs})` : ""}
           </Text>
           <Text style={styles.bigScore}>
             {summary.totalRuns}/{summary.wickets} <Text style={styles.oversText}>({summary.oversDisplay} ov)</Text>
@@ -431,16 +448,19 @@ function LiveScoringScreen({ route, navigation }) {
           {innings.target != null && (
             <Text style={styles.target}>
               Target {innings.target} · Need {Math.max(innings.target - summary.totalRuns, 0)} runs from{" "}
-              {Math.max(match.overs * 6 - summary.legalBallCount, 0)} balls
+              {Math.max(innings.totalOvers * 6 - summary.legalBallCount, 0)} balls
             </Text>
           )}
+          {match.currentInnings === 2 ? <DlsStrip match={match} /> : null}
+          {views != null ? <Text style={styles.views}>👁 {views} {views === 1 ? "view" : "views"}</Text> : null}
         </Card>
 
         <Card style={styles.tight}>
-          <Row label="🏏 Striker" name={`${strikerName} *`} extra={`${strikerStats.runs} (${strikerStats.balls})`} />
-          <Row label="Non-striker" name={nonStrikerName} extra={`${nonStrikerStats.runs} (${nonStrikerStats.balls})`} />
+          <Row label="🏏 Striker" textProps={nameProps(summary.striker)} name={`${strikerName} *`} extra={`${strikerStats.runs} (${strikerStats.balls})`} />
+          <Row label="Non-striker" textProps={nameProps(summary.nonStriker)} name={nonStrikerName} extra={`${nonStrikerStats.runs} (${nonStrikerStats.balls})`} />
           <Row
             label="🎯 Bowler"
+            textProps={nameProps(summary.currentBowlerId)}
             name={bowlerName}
             extra={`${bowlerStats.wickets}/${bowlerStats.runs} (${Math.floor(bowlerStats.balls / 6)}.${bowlerStats.balls % 6})`}
           />
@@ -448,6 +468,7 @@ function LiveScoringScreen({ route, navigation }) {
             <QuickButton label="⇄ Change Strike" onPress={openChangeStrike} />
             <QuickButton label="🎯 Change Bowler" onPress={openChangeBowler} />
             <QuickButton label="🏏 Change Batter" onPress={openChangeBatter} />
+            <QuickButton label="🛠 Match tools" onPress={() => setToolsOpen(true)} />
             {access.correctionSides(match).length ? (
               <QuickButton label="🛠 Fix an over" onPress={() => navigation.navigate("Corrections", { matchId, tab: "bowler", innings: match.currentInnings })} />
             ) : null}
@@ -525,7 +546,9 @@ function LiveScoringScreen({ route, navigation }) {
         </Card>
       </ScrollView>
 
-      {/* Wicket */}
+      {renameModal}
+      <MatchTools visible={toolsOpen} onClose={() => setToolsOpen(false)} match={match} onEnded={() => navigation.replace("Scorecard", { matchId })} />
+
       <Modal visible={wicketModal} transparent animationType="slide" onRequestClose={() => setWicketModal(false)}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalSheet, { paddingBottom: spacing.lg + insets.bottom }]}>
@@ -965,11 +988,11 @@ function LiveScoringScreen({ route, navigation }) {
   );
 }
 
-function Row({ label, name, extra }) {
+function Row({ label, name, extra, textProps }) {
   return (
     <View style={styles.statRow}>
-      <Text style={typography.muted}>{label}</Text>
-      <Text style={typography.body}>{name}</Text>
+      <Text style={[typography.muted, { width: 96 }]} numberOfLines={1}>{label}</Text>
+      <Text style={[typography.body, { flex: 1, textAlign: "left" }]} numberOfLines={1} {...(textProps || {})}>{name}</Text>
       <Text style={[typography.body, { fontWeight: "700" }]}>{extra}</Text>
     </View>
   );
@@ -1002,6 +1025,7 @@ const styles = StyleSheet.create({
   bigScore: { color: "#fff", fontSize: 32, fontWeight: "800", letterSpacing: 0.5 },
   oversText: { fontSize: 16, fontWeight: "600" },
   target: { color: "#fff", fontSize: 12 },
+  views: { color: colors.textMuted, fontSize: 12, fontWeight: "700", marginTop: 2 },
   statRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 2 },
   tight: { padding: spacing.sm, marginBottom: spacing.xs },
   quickRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs, paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border },

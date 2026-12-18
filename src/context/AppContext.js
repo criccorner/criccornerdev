@@ -85,6 +85,13 @@ export function reducer(state, action) {
       return { ...state, players: [...state.players, player] };
     }
 
+    case "RENAME_PLAYER": {
+      // Quick Match players ("A Player 1") get their real names later; also used for fixing a typo.
+      const clean = String((action.payload || {}).name || "").trim().replace(/\s+/g, " ").slice(0, 60);
+      if (!clean) return state;
+      return { ...state, players: state.players.map((p) => (p.id === action.payload.playerId ? { ...p, name: clean } : p)) };
+    }
+
     case "ADD_TEAM": {
       const team = { id: newId("team"), playerIds: [], joinRequests: [], ...action.payload };
       return { ...state, teams: [...state.teams, team] };
@@ -272,6 +279,8 @@ export function reducer(state, action) {
         date: new Date().toISOString().slice(0, 10),
         tournamentId: null,
         stage: null,
+        ballType: src.ballType || "tennis",
+        pitchType: src.pitchType || null,
       };
       for (const k of ["squadA", "squadB"]) if (Array.isArray(src[k])) copy[k] = [...src[k]];
       for (const k of ["captainA", "captainB", "keeperA", "keeperB"]) if (src[k]) copy[k] = src[k];

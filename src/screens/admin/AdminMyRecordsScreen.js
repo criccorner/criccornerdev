@@ -1,4 +1,5 @@
 import React from "react";
+import PagedFlatList from "../../components/PagedFlatList";
 import { View, Text, FlatList, Pressable, StyleSheet } from "react-native";
 import AdminGuard from "./AdminGuard";
 import Card from "../../components/Card";
@@ -23,7 +24,7 @@ export default function AdminMyRecordsScreen({ navigation }) {
   }
   return (
     <AdminGuard>
-      <FlatList
+      <PagedFlatList
         style={styles.container}
         contentContainerStyle={{ padding: spacing.md }}
         data={rows}

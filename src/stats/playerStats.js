@@ -1,5 +1,6 @@
 // Player career stats and analytics, computed from the match logs in this
 // account's workspace. Pure functions: no storage, no React.
+import { resultOf } from "../utils/matchResult";
 import { buildScorecard } from "../utils/scorecard";
 import { squadIds } from "../utils/squads";
 import { wheelSummary, ZONES } from "../utils/shots";
@@ -38,12 +39,8 @@ export function collectInnings(matches) {
 
 // The winning team of a completed match (by the two innings totals), or null for a tie / no result / no second innings.
 function winnerOf(match) {
-  if (!match || match.status !== "completed" || !match.innings1 || !match.innings2) return null;
-  if (/^(no result|abandon|tie)/i.test(match.result || "")) return null;
-  const t1 = buildScorecard(match.innings1).total;
-  const t2 = buildScorecard(match.innings2).total;
-  if (t1 === t2) return null;
-  return t2 > t1 ? match.innings2.battingTeamId : match.innings1.battingTeamId;
+  const r = resultOf(match);
+  return r && r.kind === "won" ? r.winnerId : null;
 }
 const blankRec = () => ({ played: 0, won: 0, lost: 0, tied: 0 });
 

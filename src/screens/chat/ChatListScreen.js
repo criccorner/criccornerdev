@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import PagedFlatList from "../../components/PagedFlatList";
 import { View, Text, FlatList, Pressable, StyleSheet } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "../../auth/AuthContext";
@@ -39,7 +40,7 @@ export default function ChatListScreen({ navigation }) {
       {rows && !failed && rows.length === 0 ? (
         <Text style={typography.muted}>No messages yet. Use Find → Looking for a player / a team to join, then tap Message.</Text>
       ) : null}
-      <FlatList
+      <PagedFlatList
         data={rows || []}
         keyExtractor={(c) => c.otherId}
         renderItem={({ item }) => {

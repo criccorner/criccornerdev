@@ -2,7 +2,7 @@
   "expo": {
     "name": "CricCorner",
     "slug": "criccorner",
-    "version": "1.1.9",
+    "version": "1.2.8",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "criccorner",
@@ -15,18 +15,18 @@
     "assetBundlePatterns": [
       "**/*"
     ],
-"ios": {
-  "supportsTablet": false,
-  "bundleIdentifier": "com.criccorner",
-  "buildNumber": "2",
-  "infoPlist": {
-    "ITSAppUsesNonExemptEncryption": false
-   }
-  },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.criccorner",
+      "buildNumber": "8",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
     "android": {
       "package": "com.criccorner",
-        "versionCode": 22,
-        "adaptiveIcon": {
+      "versionCode": 28,
+      "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-icon-background.png",
         "backgroundColor": "#01365C"
@@ -40,7 +40,13 @@
           "cameraPermission": "CricCorner needs camera access so you can take a profile picture."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+          "expo-build-properties",
+          {
+             "ios": { "deploymentTarget": "15.5" }
+          }
+      ]
     ],
     "extra": {
       "eas": {

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import PagedFlatList from "../components/PagedFlatList";
 import { View, Text, TextInput, FlatList, Pressable, StyleSheet } from "react-native";
 import { useAuth } from "../auth/AuthContext";
 import { useAllState } from "../context/AppContext";
@@ -29,7 +30,7 @@ export default function FindPlayersScreen({ navigation }) {
         ))}
       </View>
       <TextInput value={city} onChangeText={setCity} placeholder="Filter by city (optional)" placeholderTextColor={colors.textMuted} style={styles.input} />
-      <FlatList
+      <PagedFlatList
         data={list}
         keyExtractor={(p) => p.id}
         ListEmptyComponent={<Text style={[typography.muted, { marginTop: spacing.md }]}>No available players found. Players appear here after they tick "Available to join a team" in Edit Profile.</Text>}

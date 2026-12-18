@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { mineFirst, idSet } from "../utils/mineFirst";
+import PagedFlatList from "../components/PagedFlatList";
 import { View, Text, FlatList, StyleSheet, Pressable } from "react-native";
 import { useAccess } from "../context/AppContext";
 import { useAuth } from "../auth/AuthContext";
@@ -25,7 +27,8 @@ function Row({ t, km, onPress }) {
 }
 
 export default function TournamentsScreen({ navigation }) {
-  const { mine, other, isAdmin } = useAccess();
+  const { mine, other, isAdmin, createdByMe } = useAccess();
+  const myTournaments = useMemo(() => { const ids = idSet(createdByMe.tournaments); return mineFirst(mine.tournaments, (t) => ids.has(t.id)); }, [mine.tournaments, createdByMe.tournaments]);
   const { user } = useAuth();
   const [view, setView] = useState("mine");
   const [home, setHome] = useState(undefined); // undefined = still looking, null = not set
@@ -45,15 +48,15 @@ export default function TournamentsScreen({ navigation }) {
       </View>
       <SegmentedTabs options={[["mine", `My tournaments (${mine.tournaments.length})`], ["near", "Near me"]]} value={view} onChange={setView} />
       {view === "mine" ? (
-        <FlatList
-          data={mine.tournaments}
+        <PagedFlatList
+          data={myTournaments}
           keyExtractor={(t) => t.id}
           contentContainerStyle={{ padding: spacing.md }}
           ListEmptyComponent={<Text style={[typography.muted, { textAlign: "center", marginTop: spacing.xl }]}>No tournaments yet.</Text>}
           renderItem={({ item }) => <Row t={item} km={null} onPress={open(item)} />}
         />
       ) : (
-        <FlatList
+        <PagedFlatList
           data={around.items}
           keyExtractor={(x) => x.tournament.id}
           contentContainerStyle={{ padding: spacing.md }}

@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import PagedFlatList from "../../components/PagedFlatList";
 import { View, Text, FlatList, Pressable, Alert, StyleSheet } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import AdminGuard from "./AdminGuard";
@@ -27,7 +28,7 @@ export default function AdminReportsScreen() {
         </View>
         {rows === null ? <Text style={[typography.muted, { marginTop: spacing.md }]}>Loading…</Text> : null}
         {rows && rows.length === 0 ? <Text style={[typography.muted, { marginTop: spacing.md }]}>Nothing here.</Text> : null}
-        <FlatList
+        <PagedFlatList
           data={rows || []}
           keyExtractor={(r) => r.id}
           renderItem={({ item: r }) => (

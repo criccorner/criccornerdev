@@ -9,6 +9,10 @@ import Button from "../components/Button";
 import Card from "../components/Card";
 import SegmentedTabs from "../components/SegmentedTabs";
 import ShareButton from "../share/ShareButton";
+import ShowMore, { usePaged } from "../components/ShowMore";
+import { byPlayed, bySchedule, byLive } from "../utils/matchOrder";
+import { idSet } from "../utils/mineFirst";
+import { conditionsText } from "../utils/matchConditions";
 
 const STATUS_COLORS = {
   scheduled: colors.info,
@@ -18,15 +22,17 @@ const STATUS_COLORS = {
 
 export default function MatchesScreen({ navigation }) {
   const { teams } = useAppState();
-  const { mine, canEdit, mayDelete, mayClone, mayScore } = useAccess();
+  const { mine, canEdit, mayDelete, mayClone, mayScore, createdByMe } = useAccess();
+  const myIds = idSet(createdByMe.matches);
+  const mineThen = (cmp) => (a, b) => (myIds.has(a.id) ? 0 : 1) - (myIds.has(b.id) ? 0 : 1) || cmp(a, b); // yours first, then by date
   const dispatch = useAppDispatch();
-  const when = (m) => `${String(m.date || "").slice(0, 10)} ${m.time || "00:00"}`;
-  const live = mine.matches.filter((m) => m.status === "live").sort((a, b) => when(a).localeCompare(when(b)));
-  const scheduled = mine.matches.filter((m) => m.status !== "live" && m.status !== "completed").sort((a, b) => when(a).localeCompare(when(b)));
-  const completed = mine.matches.filter((m) => m.status === "completed").sort((a, b) => when(b).localeCompare(when(a)));
+  const live = mine.matches.filter((m) => m.status === "live").sort(mineThen(byLive));
+  const scheduled = mine.matches.filter((m) => m.status !== "live" && m.status !== "completed").sort(mineThen(bySchedule));
+  const completed = mine.matches.filter((m) => m.status === "completed").sort(mineThen(byPlayed));
   // Open on Live when something is being scored right now, otherwise on Scheduled.
   const [tab, setTab] = useState(() => (live.length ? "live" : "scheduled"));
   const sorted = tab === "live" ? live : tab === "scheduled" ? scheduled : completed;
+  const { rows, hasMore, more, left } = usePaged(sorted, tab);
   const matchName = (m) => `${(teams.find((t) => t.id === m.teamAId) || {}).name || "Team A"} vs ${(teams.find((t) => t.id === m.teamBId) || {}).name || "Team B"}`;
 
   const openMatch = (m) => {
@@ -58,7 +64,8 @@ export default function MatchesScreen({ navigation }) {
         onChange={setTab}
       />
       <FlatList
-        data={sorted}
+        data={rows}
+        ListFooterComponent={<ShowMore hasMore={hasMore} left={left} onPress={more} />}
         keyExtractor={(m) => m.id}
         contentContainerStyle={{ padding: spacing.md }}
         ListEmptyComponent={
@@ -84,9 +91,10 @@ export default function MatchesScreen({ navigation }) {
                 <Text style={typography.muted}>
                   {item.overs} overs · {item.venue || "Venue TBD"} · {matchWhen(item)}
                 </Text>
+                <Text style={typography.muted}>{conditionsText(item)}</Text>
                 {item.status === "completed" && item.result ? <Text style={styles.result}>🏆 {item.result}</Text> : null}
                 <View style={styles.links}>
-                  {item.status !== "completed" && mayClone(item.id) ? (
+                  {mayClone(item.id) || canEdit("matches", item.id) ? (
                     <Pressable onPress={() => navigation.navigate("EditMatch", { matchId: item.id })} hitSlop={8}>
                       <Text style={styles.link}>✏️ Edit match details</Text>
                     </Pressable>

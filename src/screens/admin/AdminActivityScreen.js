@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import PagedFlatList from "../../components/PagedFlatList";
 import { View, Text, TextInput, FlatList, Pressable, ActivityIndicator, StyleSheet } from "react-native";
 import AdminGuard from "./AdminGuard";
 import Card from "../../components/Card";
@@ -92,7 +93,7 @@ export default function AdminActivityScreen() {
               ))}
             </View>
             {view === "users" ? (
-              <FlatList
+              <PagedFlatList
                 data={byUser}
                 keyExtractor={(u) => String(u.userId)}
                 contentContainerStyle={{ paddingBottom: spacing.xl }}
@@ -111,7 +112,7 @@ export default function AdminActivityScreen() {
                 )}
               />
             ) : (
-              <FlatList
+              <PagedFlatList
                 data={shown}
                 keyExtractor={(i) => String(i.id)}
                 contentContainerStyle={{ paddingBottom: spacing.xl }}

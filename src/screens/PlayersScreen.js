@@ -1,4 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { mineFirst } from "../utils/mineFirst";
+import PagedFlatList from "../components/PagedFlatList";
 import { View, Text, FlatList, StyleSheet, Pressable, TextInput } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { rest } from "../cloud/api";
@@ -33,10 +35,11 @@ export default function PlayersScreen({ navigation }) {
   const players = createdByMe.players.filter((p) => !hasContact(p) || playerMatchesUser(p, user) || !verified.has(p.id));
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const shown = useMemo(
-    () => (q ? players.filter((p) => `${p.name || ""} ${p.role || ""}`.toLowerCase().includes(q)) : players),
-    [players, q]
-  );
+  const { myPlayerIds } = useAccess();
+  const shown = useMemo(() => {
+    const list = q ? players.filter((p) => `${p.name || ""} ${p.role || ""}`.toLowerCase().includes(q)) : players;
+    return mineFirst(list, (p) => !!(myPlayerIds && myPlayerIds.has(p.id))); // your own player first, then A to Z
+  }, [players, q, myPlayerIds]);
   const sharing = user.isAdmin && user.phone ? mine.players.filter((p) => playerMatchesUser(p, contactOf(user))).length : 0;
 
   return (
@@ -71,7 +74,7 @@ export default function PlayersScreen({ navigation }) {
           {q ? `${shown.length} of ${players.length} players` : players.length ? "Players you created or registered, until their mobile or email is verified. Tap one to see their profile and stats." : "You have not created any players yet. Tap + Add / Join Player."}
         </Text>
       </View>
-      <FlatList
+      <PagedFlatList
         data={shown}
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ padding: spacing.md }}

@@ -20,7 +20,7 @@ export function buildScorecard(innings) {
   let wickets = 0;
   let legal = 0;
   let overIdx = 0; // completed overs so far
-  const extras = { wide: 0, noball: 0, bye: 0, legbye: 0 };
+  const extras = { wide: 0, noball: 0, bye: 0, legbye: 0, penalty: 0 };
   const fow = [];
   const strikeChanges = [];
   const deliveries = [];
@@ -47,6 +47,8 @@ export function buildScorecard(innings) {
 
   bat(striker);
   bat(nonStriker);
+  // The bowler of the moment, so a wicket always names him even if the ball itself did not carry the bowler.
+  let curBowler = (innings.bowlerChangesPerOver || {})[0] || null;
   let over = null; // the over currently being bowled
 
   for (const ball of balls) {
@@ -55,7 +57,12 @@ export function buildScorecard(innings) {
       [striker, nonStriker] = [nonStriker, striker];
       continue;
     }
-    if (ball.type === "bowler") continue; // bowler choices don't change the score
+    if (ball.type === "bowler") { curBowler = ball.bowlerId || curBowler; continue; } // bowler choices don't change the score
+    if (ball.type === "penalty") {
+      total += ball.runs || 0;
+      extras.penalty += ball.runs || 0;
+      continue;
+    }
     if (ball.type === "batter") {
       // The scorer put a different batter at the crease. If the batter he replaces has not faced a ball or scored,
       // he was only picked by mistake: Y takes his place in the batting order, and X (if he bats later) is listed
@@ -151,6 +158,7 @@ export function buildScorecard(innings) {
       row.balls += 1; // the batter faces a no-ball; it is not a legal delivery for the over or the bowler
     }
 
+    if (ball.bowlerId) curBowler = ball.bowlerId;
     const bowlerCredited = !!ball.isWicket && ball.dismissalType !== "Run Out" && ball.dismissalType !== "Retired Hurt";
     deliveries.push({
       overIndex: overIdx,
@@ -189,7 +197,7 @@ export function buildScorecard(innings) {
       outRow.outZone = ball.outZone || null;
       if (bowlerCredited) {
         bowler.wickets += 1;
-        outRow.bowlerId = ball.bowlerId;
+        outRow.bowlerId = ball.bowlerId || curBowler;
       }
       fow.push({ wicket: wickets, runs: total, batsmanId: outId, overs: oversText(legal) });
       if (ball.newBatsmanId) {
@@ -231,7 +239,7 @@ export function buildScorecard(innings) {
     needed,
     ballsLeft,
     extras,
-    extrasTotal: extras.wide + extras.noball + extras.bye + extras.legbye,
+    extrasTotal: extras.wide + extras.noball + extras.bye + extras.legbye + extras.penalty,
     batting,
     bowling,
     fow,
@@ -259,7 +267,7 @@ function dismissalCore(row, nameOf, isAtCrease) {
     case "LBW": return `lbw${b}`;
     case "Caught":
       if (row.fielderId && row.fielderId === row.bowlerId) return `c & b ${bowler}`;
-      return fielder ? `c ${fielder}${b}` : `caught${b}`;
+      return fielder ? `c ${fielder}${b}` : `c ?${b}`;
     case "Stumped": return fielder ? `st ${fielder}${b}` : `st${b}`;
     case "Hit Wicket": return `hit wicket${b}`;
     case "Run Out": return fielder ? `run out (${fielder}${row.fielder2Id ? "/" + nameOf(row.fielder2Id) : ""})` : "run out";

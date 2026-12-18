@@ -12,6 +12,8 @@ import { cleanStage } from "../utils/stages";
 import { DateField, TimeField } from "../components/DateTimeFields";
 import CityPicker from "../components/CityPicker";
 import VenueField from "../components/VenueField";
+import MatchConditionFields from "../components/MatchConditionFields";
+import { ballTypeOf, pitchTypeOf } from "../utils/matchConditions";
 import { parseTime, formatTime, isValidDate, findDuplicateMatch, isPastSlot } from "../utils/datetime";
 
 // Which of `ids` appear anywhere inside the innings data (batted, bowled, fielded, at the crease...).
@@ -38,7 +40,7 @@ export default function EditMatchScreen({ route, navigation }) {
   const { matchId } = route.params;
   const { matches, teams, players } = useAppState();
   const dispatch = useAppDispatch();
-  const { mayClone, createdByMe } = useAccess();
+  const { mayClone, createdByMe, canEdit } = useAccess();
 
   const match = matches.find((m) => m.id === matchId);
   const teamA = teams.find((t) => t.id === match?.teamAId);
@@ -51,6 +53,8 @@ export default function EditMatchScreen({ route, navigation }) {
   const [place, setPlace] = useState(match && match.city ? { name: match.city, label: match.city, lat: match.cityLat, lng: match.cityLng } : null);
   const everyMatch = useAllState().matches;
   const [stage, setStage] = useState(match?.stage || null);
+  const [ballType, setBallType] = useState(ballTypeOf(match));
+  const [pitchType, setPitchType] = useState(pitchTypeOf(match));
   const [sideA, setSideA] = useState(() => sideFromMatch(match, "A", teamA?.playerIds || []));
   const [sideB, setSideB] = useState(() => {
     const a = sideFromMatch(match, "A", teamA?.playerIds || []).ids;
@@ -63,14 +67,34 @@ export default function EditMatchScreen({ route, navigation }) {
     </View>
   );
   if (!match || !teamA || !teamB) return null;
-  if (!mayClone(matchId)) return note("Only the person who created this match, or an admin, can edit its details.");
-  if (match.status === "completed") return note("A finished match can't be edited.");
+  if (!mayClone(matchId) && !canEdit("matches", matchId)) return note("Only the person who created this match, a captain, or an admin can edit its details.");
+  const done = match.status === "completed"; // a finished match keeps its score, teams and squads; the details around it can still change
 
   const live = match.status === "live";
   const innings = live ? (match.currentInnings === 1 ? match.innings1 : match.innings2) : null;
   const bowled = innings ? Math.ceil(computeInningsSummary(innings).legalBallCount / 6) : 0;
 
+  const saveDone = () => {
+    if (!validDate(date.trim())) {
+      Alert.alert("Invalid date", "Pick the date from the calendar, or type it as YYYY-MM-DD, for example 2026-08-15.");
+      return;
+    }
+    const timeStr = parseTime(time);
+    if (timeStr === null) {
+      Alert.alert("Invalid time", "Enter the time like 7:30 PM or 19:30, or leave it empty.");
+      return;
+    }
+    const cityChanges = (place ? place.name : null) !== (match.city || null)
+      ? place ? { city: place.name, cityLat: Number.isFinite(place.lat) ? place.lat : null, cityLng: Number.isFinite(place.lng) ? place.lng : null } : { city: null, cityLat: null, cityLng: null }
+      : {};
+    const changes = { venue: venue.trim() || null, date: date.trim(), time: timeStr || null, ballType, pitchType: pitchType || null, ...cityChanges };
+    if (match.tournamentId) changes.stage = cleanStage(stage);
+    dispatch({ type: "UPDATE_MATCH", payload: { matchId, changes } });
+    navigation.goBack();
+  };
+
   const save = () => {
+    if (done) { saveDone(); return; }
     const oversNum = parseInt(overs, 10);
     if (!Number.isInteger(oversNum) || oversNum < 1 || oversNum > 50) {
       Alert.alert("Invalid overs", "Overs must be a whole number between 1 and 50.");
@@ -118,7 +142,7 @@ export default function EditMatchScreen({ route, navigation }) {
     const cityChanges = (place ? place.name : null) !== (match.city || null)
       ? place ? { city: place.name, cityLat: Number.isFinite(place.lat) ? place.lat : null, cityLng: Number.isFinite(place.lng) ? place.lng : null } : { city: null, cityLat: null, cityLng: null }
       : {};
-    const changes = { overs: oversNum, venue: venue.trim() || null, date: date.trim(), time: timeStr || null, ...cityChanges, ...squadFields(sideA, sideB) };
+    const changes = { overs: oversNum, venue: venue.trim() || null, date: date.trim(), time: timeStr || null, ballType, pitchType: pitchType || null, ...cityChanges, ...squadFields(sideA, sideB) };
     if (match.tournamentId) changes.stage = cleanStage(stage);
     if (live) {
       const next = { ...match, ...changes };
@@ -136,10 +160,10 @@ export default function EditMatchScreen({ route, navigation }) {
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={typography.h2}>{teamA.name} vs {teamB.name}</Text>
       <Text style={[typography.muted, { marginBottom: spacing.md }]}>
-        {live ? "This match is in progress. Changes apply straight away." : "This match hasn't started."}
+        {done ? "This match is finished. You can change when and where it was played, the ball and pitch type, and the city. The score and squads stay as they are." : live ? "This match is in progress. Changes apply straight away." : "This match hasn't started."}
       </Text>
 
-      <FormField label="Overs (1-50)" value={overs} onChangeText={setOvers} keyboardType="number-pad" />
+      {!done ? <FormField label="Overs (1-50)" value={overs} onChangeText={setOvers} keyboardType="number-pad" /> : null}
       {live ? (
         <Text style={[typography.muted, { marginTop: -spacing.sm, marginBottom: spacing.md }]}>
           {bowled} over{bowled === 1 ? "" : "s"} bowled so far in this innings.
@@ -150,13 +174,14 @@ export default function EditMatchScreen({ route, navigation }) {
       <CityPicker label="City (optional, for local sponsors)" value={place} onChange={setPlace} />
       <DateField label="Date" value={date} onChange={setDate} />
       <TimeField label="Time (optional)" value={time} onChange={setTime} />
+      <MatchConditionFields ballType={ballType} onBall={setBallType} pitchType={pitchType} onPitch={setPitchType} />
 
       {match.tournamentId ? <StagePicker value={stage} onChange={setStage} /> : null}
 
-      <Text style={[typography.label, { marginTop: spacing.sm }]}>SQUADS, CAPTAIN AND WICKETKEEPER</Text>
+      {!done ? <Text style={[typography.label, { marginTop: spacing.sm }]}>SQUADS, CAPTAIN AND WICKETKEEPER</Text> : null}
       {live ? <Text style={typography.muted}>Players who have already batted, bowled or fielded can't be removed.</Text> : null}
-      <SquadPicker title="Team A" team={teamA} players={players} value={sideA} onChange={setSideA} blockedIds={sideB.ids} />
-      <SquadPicker title="Team B" team={teamB} players={players} value={sideB} onChange={setSideB} blockedIds={sideA.ids} />
+      {!done ? <SquadPicker title="Team A" team={teamA} players={players} value={sideA} onChange={setSideA} blockedIds={sideB.ids} /> : null}
+      {!done ? <SquadPicker title="Team B" team={teamB} players={players} value={sideB} onChange={setSideB} blockedIds={sideA.ids} /> : null}
 
       <View style={{ height: spacing.lg }} />
       <Button title="Save changes" onPress={save} />

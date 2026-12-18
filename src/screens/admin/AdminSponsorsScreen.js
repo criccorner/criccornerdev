@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import ShowMore, { usePaged } from "../../components/ShowMore";
 import { View, Text, Image, ScrollView, Pressable, Alert, StyleSheet } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "../../auth/AuthContext";
@@ -13,6 +14,7 @@ import { colors, spacing, typography, radius } from "../../utils/theme";
 export default function AdminSponsorsScreen() {
   const { user } = useAuth();
   const [list, setList] = useState([]);
+  const pg = usePaged(list, "sponsors");
   const [editing, setEditing] = useState(null); // sponsor, or "new"
   const [error, setError] = useState("");
 
@@ -69,7 +71,7 @@ export default function AdminSponsorsScreen() {
         )}
         <View style={{ height: spacing.md }} />
         {list.length === 0 ? <Text style={[typography.muted, { textAlign: "center" }]}>No app sponsors yet.</Text> : null}
-        {list.map((sp) => (
+        {pg.rows.map((sp) => (
           <Card key={sp.id} style={!sp.active ? { opacity: 0.55 } : null}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               {sp.imageUrl ? <Image source={{ uri: sp.imageUrl }} style={styles.img} /> : <View style={[styles.img, { alignItems: "center", justifyContent: "center" }]}><Text>🏷️</Text></View>}
@@ -86,6 +88,7 @@ export default function AdminSponsorsScreen() {
             </View>
           </Card>
         ))}
+        <ShowMore hasMore={pg.hasMore} left={pg.left} onPress={pg.more} />
       </ScrollView>
     </AdminGuard>
   );

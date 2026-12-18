@@ -50,6 +50,9 @@ export default function MyStatsScreen({ navigation }) {
             Linked player: <Text style={{ fontWeight: "700", color: colors.text }}>{me.name}</Text> ({user.email || user.identifier})
           </Text>
         ) : null}
+        <Pressable onPress={() => navigation.navigate("OtherStats")} style={styles.otherBtn} accessibilityRole="button">
+          <Text style={{ color: colors.primary, fontWeight: "800" }}>📥 Other Stats (from other apps)  ›</Text>
+        </Pressable>
         {stats && !stats.hasData ? (
           <Card style={{ backgroundColor: "#FFF6DB", borderColor: colors.accent }}>
             <Text style={typography.body}>
@@ -76,6 +79,7 @@ export default function MyStatsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  otherBtn: { borderWidth: 1, borderColor: colors.primary, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md, backgroundColor: colors.surface },
   container: { flex: 1, backgroundColor: colors.background },
   header: { backgroundColor: colors.primary, paddingTop: 56, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   title: { fontSize: 20, fontWeight: "800", color: "#fff" },

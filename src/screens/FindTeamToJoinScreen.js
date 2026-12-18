@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import PagedFlatList from "../components/PagedFlatList";
 import { View, Text, FlatList, Pressable, StyleSheet } from "react-native";
 import { useAuth } from "../auth/AuthContext";
 import { useAllState } from "../context/AppContext";
@@ -28,7 +29,7 @@ export default function FindTeamToJoinScreen({ navigation }) {
         </Pressable>
         {me && !me.availableToJoin ? <Text style={[typography.muted, { marginTop: 4 }]}>Tip: tick "Available to join a team" in Edit Profile so teams can find you too.</Text> : null}
       </Card>
-      <FlatList
+      <PagedFlatList
         data={rows}
         keyExtractor={(r) => r.team.id}
         ListEmptyComponent={<Text style={[typography.muted, { marginTop: spacing.md }]}>No team is looking for a {strength || "player"} right now. Team owners can set this in Edit Team.</Text>}

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import PagedFlatList from "../components/PagedFlatList";
 import { View, Text, TextInput, FlatList, Pressable, StyleSheet } from "react-native";
 import { useAllState } from "../context/AppContext";
 import Card from "../components/Card";
@@ -17,7 +18,7 @@ export default function FindTeamsScreen({ navigation }) {
     <View style={styles.container}>
       <Text style={typography.muted}>Teams with no match scheduled from {w.from} to {w.to} ({shown.length})</Text>
       <TextInput value={q} onChangeText={setQ} placeholder="Search by team or city" placeholderTextColor={colors.textMuted} style={styles.input} />
-      <FlatList
+      <PagedFlatList
         data={shown}
         keyExtractor={(t) => t.id}
         ListEmptyComponent={<Text style={[typography.muted, { marginTop: spacing.md }]}>No available teams found.</Text>}

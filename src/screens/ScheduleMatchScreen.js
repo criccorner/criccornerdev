@@ -14,7 +14,10 @@ import { validateMatchSquads, squadFields } from "../utils/squads";
 import StagePicker from "../components/StagePicker";
 import { cleanStage } from "../utils/stages";
 import { DateField, TimeField } from "../components/DateTimeFields";
+import MatchConditionFields from "../components/MatchConditionFields";
+import { DEFAULT_BALL } from "../utils/matchConditions";
 import { todayIso, isValidDate, parseTime, findDuplicateMatch } from "../utils/datetime";
+import QuickMatch from "../components/QuickMatch";
 import { setDraftDirty, onDraftDiscard, confirmLeave } from "../navigation/draftGuard";
 
 const LAST_CITY_KEY = "@criccorner_last_match_city_v1";
@@ -52,6 +55,9 @@ export default function ScheduleMatchScreen({ navigation, route }) {
   const tournaments = mine.tournaments.filter((t) => canEdit("tournaments", t.id));
   const dispatch = useAppDispatch();
   const presetTournamentId = route?.params?.tournamentId || null;
+  // A brand-new user (no teams yet) chooses between a full Schedule Match and a Quick Match.
+  const [mode, setMode] = useState(null); // null = not chosen yet, "schedule" | "quick"
+  const firstTime = ownTeams.length === 0 && !presetTournamentId;
 
   const [teamAId, setTeamAId] = useState(null);
   const [teamBId, setTeamBId] = useState(null);
@@ -61,6 +67,8 @@ export default function ScheduleMatchScreen({ navigation, route }) {
   const [date, setDate] = useState(todayIso());
   const [time, setTime] = useState("");
   const [tournamentId, setTournamentId] = useState(presetTournamentId);
+  const [ballType, setBallType] = useState(DEFAULT_BALL);
+  const [pitchType, setPitchType] = useState(null);
   const [stage, setStage] = useState(null); // Quarter Final, Semi Final ... (tournament matches only)
   const [place, setPlace] = useState(null); // the match's city (for local sponsors)
   const emptySide = { ids: [], captainId: null, keeperId: null };
@@ -185,6 +193,8 @@ export default function ScheduleMatchScreen({ navigation, route }) {
       time: timeStr || null,
       tournamentId: tournamentId || null,
       stage: tournamentId ? cleanStage(stage) : null,
+      ballType,
+      pitchType: pitchType || null,
       ...(effectivePlace ? { city: effectivePlace.name, cityLat: Number.isFinite(effectivePlace.lat) ? effectivePlace.lat : null, cityLng: Number.isFinite(effectivePlace.lng) ? effectivePlace.lng : null } : {}),
       ...(attendanceMode
         ? {
@@ -207,6 +217,16 @@ export default function ScheduleMatchScreen({ navigation, route }) {
   };
 
   const teamA = allTeams.find((t) => t.id === teamAId);
+  if (firstTime && mode !== "schedule") {
+    return (
+      <QuickMatch
+        mode={mode}
+        onMode={setMode}
+        onSchedule={() => setMode("schedule")}
+        onDone={(matchId) => { saved.current = true; setDraftDirty(false); navigation.replace("MatchSetup", { matchId }); }}
+      />
+    );
+  }
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={typography.label}>TEAM A (YOUR TEAMS)</Text>
@@ -259,6 +279,7 @@ export default function ScheduleMatchScreen({ navigation, route }) {
       <DateField label="Date" value={date} onChange={setDate} />
       <TimeField label="Time (optional)" value={time} onChange={setTime} />
       <CityPicker label="City (optional, for local sponsors)" value={effectivePlace} onChange={setPlace} />
+      <MatchConditionFields ballType={ballType} onBall={setBallType} pitchType={pitchType} onPitch={setPitchType} />
 
       {presetTournamentId && tournaments.length > 0 && (
         <>

@@ -1,5 +1,6 @@
 // Match results, points table and net run rate. Pure functions.
 import { computeInningsSummary } from "../utils/cricketEngine";
+import { resultOf } from "../utils/matchResult";
 
 export const POINTS = { win: 2, tie: 1, loss: 0 };
 
@@ -10,14 +11,18 @@ function oversFaced(innings) {
 }
 
 export function matchOutcome(match) {
+  const res = resultOf(match);
+  // Abandoned / no result: the match is finished, nobody wins, the points are shared and no runs count for net run rate.
+  if (res && res.kind === "nr") {
+    return { done: true, tie: true, nr: true, winnerId: null, decidedWinnerId: match.winnerOverride || null, t1: match.teamAId, t2: match.teamBId, r1: 0, r2: 0, o1: 0, o2: 0 };
+  }
   if (!match || match.status !== "completed" || !match.innings1 || !match.innings2) return { done: false };
   const s1 = computeInningsSummary(match.innings1);
   const s2 = computeInningsSummary(match.innings2);
   const t1 = match.innings1.battingTeamId;
   const t2 = match.innings2.battingTeamId;
   let winnerId = null;
-  if (s1.totalRuns > s2.totalRuns) winnerId = t1;
-  else if (s2.totalRuns > s1.totalRuns) winnerId = t2;
+  if (res && res.kind === "won") winnerId = res.winnerId;
   return {
     done: true,
     tie: winnerId === null,
@@ -32,13 +37,17 @@ export function matchOutcome(match) {
 
 // Points table for the given teams from the given matches (only matches between those teams count).
 export function computeStandings(teamIds, matches) {
-  const rows = new Map(teamIds.map((id) => [id, { teamId: id, played: 0, won: 0, lost: 0, tied: 0, points: 0, runsFor: 0, oversFor: 0, runsAgainst: 0, oversAgainst: 0, nrr: 0 }]));
+  const rows = new Map(teamIds.map((id) => [id, { teamId: id, played: 0, won: 0, lost: 0, tied: 0, nr: 0, points: 0, runsFor: 0, oversFor: 0, runsAgainst: 0, oversAgainst: 0, nrr: 0 }]));
   for (const m of matches) {
     const o = matchOutcome(m);
     if (!o.done || !rows.has(o.t1) || !rows.has(o.t2)) continue;
     const a = rows.get(o.t1);
     const b = rows.get(o.t2);
     a.played += 1; b.played += 1;
+    if (o.nr) {
+      a.nr += 1; b.nr += 1; a.points += POINTS.tie; b.points += POINTS.tie;
+      continue;
+    }
     a.runsFor += o.r1; a.oversFor += o.o1; a.runsAgainst += o.r2; a.oversAgainst += o.o2;
     b.runsFor += o.r2; b.oversFor += o.o2; b.runsAgainst += o.r1; b.oversAgainst += o.o1;
     if (o.tie) {

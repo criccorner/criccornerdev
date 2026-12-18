@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import ShowMore, { usePaged } from "./ShowMore";
 import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
 import Card from "./Card";
 import { colors, spacing, typography, radius } from "../utils/theme";
@@ -18,6 +19,7 @@ export default function StatsTabs({ matches, teamId, nameOf, onPlayerPress, rank
   const [sort, setSort] = useState({ bat: "runs", bowl: "wk", field: "ct" });
   const all = useMemo(() => computeLeaderboards(matches, teamId), [matches, teamId]);
   const rows = useMemo(() => rankRows(all, tab, sort[tab]), [all, tab, sort]);
+  const pg = usePaged(rows, tab + sort[tab]);
   const cols = COLS[tab];
   return (
     <Card style={{ marginTop: spacing.md }}>
@@ -46,12 +48,13 @@ export default function StatsTabs({ matches, teamId, nameOf, onPlayerPress, rank
               <Text style={[styles.name, styles.head]}>Player Name</Text>
               {cols.map(([h]) => <Text key={h} style={[styles.cell, styles.head]}>{h}</Text>)}
             </View>
-            {rows.map((r, i) => (
+            {pg.rows.map((r, i) => (
               <Pressable key={r.id} style={styles.row} onPress={onPlayerPress ? () => onPlayerPress(r.id) : undefined}>
                 <Text style={styles.name} numberOfLines={1}>{ranked ? `${i + 1}. ` : ""}{nameOf(r.id)}</Text>
                 {cols.map(([h, f]) => <Text key={h} style={styles.cell}>{String(f(r))}</Text>)}
               </Pressable>
             ))}
+            <ShowMore hasMore={pg.hasMore} left={pg.left} onPress={pg.more} />
           </View>
         </ScrollView>
       )}

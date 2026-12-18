@@ -24,10 +24,19 @@ function StatBox({ label, value, onPress }) {
 
 export default function HomeScreen({ navigation }) {
   const { teams: allTeams } = useAppState();
-  const { mine, canEdit } = useAccess();
+  const { mine, canEdit, createdByMe } = useAccess();
   const all = useAllState();
   const { matches } = mine;
   const [searching, setSearching] = useState(false);
+  const myTeams = createdByMe.teams || [];
+  const myMatches = createdByMe.matches || [];
+  const steps = [
+    { label: "Add players", hint: "Add the people who play with you", done: (createdByMe.players || []).length > 1, go: () => navigation.navigate("Players", { screen: "AddPlayer" }) },
+    { label: "Create a team", hint: "Name your team and add a logo", done: myTeams.length > 0, go: () => navigation.navigate("Teams", { screen: "CreateTeam" }) },
+    { label: "Add players to your team", hint: "Pick them from your list or invite them", done: myTeams.some((t) => (t.playerIds || []).length >= 2), go: () => navigation.navigate("Teams") },
+    { label: "Schedule a match", hint: "Choose teams, squads, date and venue", done: myMatches.length > 0, go: () => navigation.navigate("Matches", { screen: "ScheduleMatch" }) },
+    { label: "Start scoring", hint: "Do the toss and score ball by ball", done: myMatches.some((m) => m.status === "live" || m.status === "completed"), go: () => navigation.navigate("Matches") },
+  ];
   const liveMatches = matches.filter((m) => m.status === "live");
 
   return (
@@ -75,12 +84,20 @@ export default function HomeScreen({ navigation }) {
         )}
 
         <Card>
-          <Text style={typography.h3}>Quick actions</Text>
-          <View style={{ height: spacing.sm }} />
-          <QuickAction label="➕ Add a player" onPress={() => navigation.navigate("Players", { screen: "AddPlayer" })} />
-          <QuickAction label="👥 Create a team" onPress={() => navigation.navigate("Teams", { screen: "CreateTeam" })} />
-          <QuickAction label="🗓️ Schedule a match" onPress={() => navigation.navigate("Matches", { screen: "ScheduleMatch" })} />
-          <QuickAction label="🏆 Create a tournament" onPress={() => navigation.navigate("Tournaments", { screen: "CreateTournament" })} />
+          <Text style={typography.h3}>Get started in 5 steps</Text>
+          <Text style={[typography.muted, { marginBottom: spacing.sm }]}>From zero to scoring your first match.</Text>
+          {steps.map((st, i) => (
+            <Pressable key={st.label} onPress={st.go} style={styles.quickAction} accessibilityRole="button">
+              <View style={[styles.stepDot, st.done && styles.stepDone]}>
+                <Text style={{ color: st.done ? "#fff" : colors.primary, fontWeight: "800" }}>{st.done ? "✓" : i + 1}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[typography.body, { fontWeight: "700" }, st.done && { color: colors.textMuted }]}>{st.label}</Text>
+                <Text style={typography.muted}>{st.hint}</Text>
+              </View>
+              <Text style={{ color: colors.textMuted }}>›</Text>
+            </Pressable>
+          ))}
           <QuickAction label="🏅 Leaderboard (best players on CricCorner)" onPress={() => navigation.navigate("Leaderboard")} />
         </Card>
         <CopyrightFooter onOpenTerms={() => navigation.navigate("Profile", { screen: "Legal" })} />
@@ -119,6 +136,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     marginTop: spacing.sm,
   },
+  stepDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.primary, alignItems: "center", justifyContent: "center", marginRight: spacing.md },
+  stepDone: { backgroundColor: colors.primary },
   quickAction: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useMemo } from "react";
+import { mineFirst, idSet } from "../utils/mineFirst";
+import PagedFlatList from "../components/PagedFlatList";
 import { View, Text, FlatList, StyleSheet, Pressable } from "react-native";
 import { useAppState, useAccess } from "../context/AppContext";
 import { colors, spacing, typography } from "../utils/theme";
@@ -9,15 +11,15 @@ import { teamRecord } from "../stats/awards";
 
 export default function TeamsScreen({ navigation }) {
   const { players, matches } = useAppState();
-  const { mine } = useAccess();
-  const teams = mine.teams;
+  const { mine, createdByMe } = useAccess();
+  const teams = useMemo(() => { const ids = idSet(createdByMe.teams); return mineFirst(mine.teams, (t) => ids.has(t.id)); }, [mine.teams, createdByMe.teams]);
 
   return (
     <View style={styles.container}>
       <View style={styles.top}>
         <Button title="+ Create Team" onPress={() => navigation.navigate("CreateTeam")} />
       </View>
-      <FlatList
+      <PagedFlatList
         data={teams}
         keyExtractor={(t) => t.id}
         contentContainerStyle={{ padding: spacing.md }}

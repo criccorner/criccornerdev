@@ -13,7 +13,7 @@ export default function EditTeamScreen({ route, navigation }) {
   const { teamId } = route.params;
   const { teams } = useAppState();
   const dispatch = useAppDispatch();
-  const { canEdit } = useAccess();
+  const { canEdit, mayRenameTeam } = useAccess();
   const team = teams.find((t) => t.id === teamId);
   const [name, setName] = useState(team ? team.name : "");
   const [looking, setLooking] = useState(team && Array.isArray(team.lookingFor) ? team.lookingFor : []);
@@ -35,8 +35,9 @@ export default function EditTeamScreen({ route, navigation }) {
     );
   }
 
+  const mayRename = mayRenameTeam(teamId);
   const save = () => {
-    const clean = name.trim().replace(/\s+/g, " ");
+    const clean = mayRename ? name.trim().replace(/\s+/g, " ") : team.name;
     if (!clean) {
       Alert.alert("Team name required");
       return;
@@ -45,9 +46,9 @@ export default function EditTeamScreen({ route, navigation }) {
       Alert.alert("That name is too long", "Please use 40 characters or fewer.");
       return;
     }
-    const clash = teams.some((t) => t.id !== teamId && t.name.trim().toLowerCase() === clean.toLowerCase());
+    const clash = mayRename && clean !== team.name && teams.some((t) => t.id !== teamId && t.name.trim().toLowerCase() === clean.toLowerCase());
     const go = () => {
-      dispatch({ type: "UPDATE_TEAM", payload: { teamId, name: clean } });
+      if (mayRename && clean !== team.name) dispatch({ type: "UPDATE_TEAM", payload: { teamId, name: clean } });
       dispatch({ type: "SET_TEAM_LOOKING", payload: { teamId, lookingFor: looking } });
       if ((place ? place.name : null) !== (team.city || null)) dispatch({ type: "SET_TEAM_CITY", payload: { teamId, place } });
       Alert.alert("Team updated", `${clean} has been updated.`, [{ text: "OK", onPress: () => navigation.goBack() }]);
@@ -64,7 +65,15 @@ export default function EditTeamScreen({ route, navigation }) {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <FormField label="Team Name" value={name} onChangeText={setName} placeholder="e.g. Mumbai Strikers" maxLength={40} />
+      {mayRename ? (
+        <FormField label="Team Name" value={name} onChangeText={setName} placeholder="e.g. Mumbai Strikers" maxLength={40} />
+      ) : (
+        <View style={{ marginBottom: spacing.md }}>
+          <Text style={typography.label}>TEAM NAME</Text>
+          <Text style={typography.h3}>{team.name}</Text>
+          <Text style={typography.muted}>Only the team's owner (or an admin) can change the team name.</Text>
+        </View>
+      )}
       <CityPicker label="City" value={place} onChange={setPlace} />
       <Text style={typography.label}>LOOKING FOR (SHOWN TO PLAYERS WHO ARE LOOKING FOR A TEAM)</Text>
       <View style={styles.chips}>

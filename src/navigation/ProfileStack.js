@@ -1,4 +1,5 @@
 import React from "react";
+import RecycleBinScreen from "../screens/RecycleBinScreen";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import ProfileScreen from "../screens/ProfileScreen";
 import EditProfileScreen from "../screens/profile/EditProfileScreen";
@@ -67,6 +68,7 @@ export default function ProfileStack() {
       <Stack.Screen name="AdminReports" component={AdminReportsScreen} options={{ title: "Reports" }} />
       <Stack.Screen name="FixContacts" component={FixContactsScreen} options={{ title: "Fix Duplicate Contacts" }} />
       <Stack.Screen name="Feedback" component={FeedbackScreen} options={{ title: "Issue / Suggestion" }} />
+      <Stack.Screen name="RecycleBin" component={RecycleBinScreen} options={{ title: "Recycle Bin (30 days)" }} />
       <Stack.Screen name="MyFeedback" component={MyFeedbackScreen} options={{ title: "My Submissions" }} />
       <Stack.Screen name="AdminHome" component={AdminHomeScreen} options={{ title: "Admin Panel" }} />
       <Stack.Screen name="AdminFeedback" component={AdminFeedbackScreen} options={{ title: "Issues & Suggestions" }} />

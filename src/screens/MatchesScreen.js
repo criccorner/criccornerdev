@@ -13,6 +13,7 @@ import ShowMore, { usePaged } from "../components/ShowMore";
 import { byPlayed, bySchedule, byLive } from "../utils/matchOrder";
 import { idSet } from "../utils/mineFirst";
 import { conditionsText } from "../utils/matchConditions";
+import { confirmDeleteMatch } from "../utils/confirmDeleteMatch";
 
 const STATUS_COLORS = {
   scheduled: colors.info,
@@ -42,11 +43,8 @@ export default function MatchesScreen({ navigation }) {
     else navigation.navigate("MatchSetup", { matchId: m.id });
   };
 
-  const confirmDelete = (m, name) =>
-    Alert.alert("Delete this match?", `${name} will be removed for everyone. This cannot be undone.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => dispatch({ type: "DELETE_MATCH", payload: { matchId: m.id } }) },
-    ]);
+  // A completed match is deleted only from its own scorecard (so it is never a mis-tap on the list).
+  const confirmDelete = (m) => confirmDeleteMatch(m, teams, () => dispatch({ type: "DELETE_MATCH", payload: { matchId: m.id } }));
   const clone = (m) => {
     const id = newId("match");
     dispatch({ type: "CLONE_MATCH", payload: { matchId: m.id, newId: id } });
@@ -65,6 +63,7 @@ export default function MatchesScreen({ navigation }) {
       />
       <FlatList
         data={rows}
+        ListHeaderComponent={tab === "completed" && completed.length ? <Text style={[typography.muted, { marginBottom: spacing.sm }]}>To delete a completed match, open its scorecard.</Text> : null}
         ListFooterComponent={<ShowMore hasMore={hasMore} left={left} onPress={more} />}
         keyExtractor={(m) => m.id}
         contentContainerStyle={{ padding: spacing.md }}
@@ -105,8 +104,8 @@ export default function MatchesScreen({ navigation }) {
                     </Pressable>
                   ) : null}
                   <ShareButton kind="match" id={item.id} name={matchName(item)} label="🔗 Share" />
-                  {mayDelete("matches", item.id) ? (
-                    <Pressable onPress={() => confirmDelete(item, `${teamA?.name} vs ${teamB?.name}`)} hitSlop={8}>
+                  {item.status !== "completed" && mayDelete("matches", item.id) ? (
+                    <Pressable onPress={() => confirmDelete(item)} hitSlop={8}>
                       <Text style={[styles.link, { color: colors.danger }]}>🗑 Delete</Text>
                     </Pressable>
                   ) : null}

@@ -14,6 +14,7 @@ const DESCRIBE = {
   CLONE_MATCH: () => "Copied a match",
   UPDATE_MATCH: () => "Updated a match",
   DELETE_MATCH: () => "Deleted a match",
+  RESTORE_ITEM: (a) => `Restored a deleted ${(a.payload && a.payload.kind) || "record"}`,
   CREATE_TOURNAMENT: (a) => `Created tournament ${(a.payload && a.payload.name) || ""}`,
   UPDATE_TOURNAMENT: () => "Edited a tournament",
 };

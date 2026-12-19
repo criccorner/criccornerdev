@@ -9,6 +9,7 @@ import Avatar from "../../components/Avatar";
 import Card from "../../components/Card";
 import StatsView from "./StatsView";
 import AnalyticsView from "./AnalyticsView";
+import OtherStatsReadOnly from "../../components/OtherStatsReadOnly";
 import { colors, spacing, typography, radius } from "../../utils/theme";
 
 // A player's profile and stats, opened by tapping his name (team roster, scorecard, players list).
@@ -61,7 +62,7 @@ export default function PlayerStatsScreen({ route, navigation }) {
           ) : null}
         </View>
         <View style={styles.tabs}>
-          {[["stats", "Stats"], ["analytics", "Analytics"]].map(([key, label]) => (
+          {[["stats", "Stats"], ["analytics", "Analytics"], ["other", "Other stats"]].map(([key, label]) => (
             <Pressable key={key} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.tabActive]}>
               <Text style={[styles.tabText, tab === key && { color: colors.primary }]}>{label}</Text>
             </Pressable>
@@ -106,7 +107,7 @@ export default function PlayerStatsScreen({ route, navigation }) {
             </>
           ) : null}
         </Card>
-        {tab === "stats" ? <StatsView stats={stats} /> : <AnalyticsView stats={stats} />}
+        {tab === "stats" ? <StatsView stats={stats} /> : tab === "analytics" ? <AnalyticsView stats={stats} /> : <OtherStatsReadOnly playerId={player.id} name={player.name} />}
       </ScrollView>
     </View>
   );

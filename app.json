@@ -2,7 +2,7 @@
   "expo": {
     "name": "CricCorner",
     "slug": "criccorner",
-    "version": "1.2.8",
+    "version": "1.2.9",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "criccorner",
@@ -18,14 +18,14 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.criccorner",
-      "buildNumber": "8",
+      "buildNumber": "9",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "com.criccorner",
-      "versionCode": 28,
+      "versionCode": 29,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-icon-background.png",

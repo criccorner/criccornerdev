@@ -1,20 +1,24 @@
 import React, { useCallback, useRef, useState } from "react";
 import { Modal, View, Text, TextInput, Pressable, StyleSheet } from "react-native";
-import { useAppDispatch, useAppState } from "../context/AppContext";
+import { useAppDispatch, useAppState, useAccess } from "../context/AppContext";
 import { colors, spacing, typography, radius } from "../utils/theme";
 
-// Double-tap a player's name to correct it (before, during or after the match). One tap still does what it did.
+// Double-tap a player's name to name it (before, during or after the match). One tap still does what it did.
+// Only for the placeholders Quick Match made ("A Player 1") that have no mobile number or email: a registered person's
+// name never opens the editor, a double tap on it just counts as taps.
 //   const { nameProps, modal } = useRenamePlayer();
 //   <Text {...nameProps(playerId, () => openProfile(playerId))}>{name}</Text>   ...   {modal}
 export function useRenamePlayer() {
   const dispatch = useAppDispatch();
   const { players } = useAppState();
+  const { mayRenamePlayer } = useAccess();
   const [target, setTarget] = useState(null);
   const [text, setText] = useState("");
   const timers = useRef({});
 
   const nameProps = useCallback((playerId, onSingle) => ({
     onPress: () => {
+      if (!mayRenamePlayer(playerId)) { if (onSingle) onSingle(); return; }
       if (timers.current[playerId]) {
         clearTimeout(timers.current[playerId]);
         timers.current[playerId] = null;
@@ -28,7 +32,7 @@ export function useRenamePlayer() {
         if (onSingle) onSingle();
       }, 280);
     },
-  }), [players]);
+  }), [players, mayRenamePlayer]);
 
   const save = () => {
     const name = text.trim().replace(/\s+/g, " ");

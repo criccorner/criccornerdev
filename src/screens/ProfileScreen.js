@@ -74,6 +74,7 @@ export default function ProfileScreen({ navigation }) {
           <MenuRow label="🎨 App theme" onPress={() => navigation.navigate("Theme")} />
           <MenuRow label="💬 Report an Issue / Suggestion" onPress={() => navigation.navigate("Feedback")} />
           <MenuRow label="📋 My Submissions" onPress={() => navigation.navigate("MyFeedback")} />
+          <MenuRow label="🗑 Recycle Bin (30 days)" onPress={() => navigation.navigate("RecycleBin")} />
           {user?.isAdmin ? <MenuRow label="🛠️ Admin Panel" onPress={() => navigation.navigate("AdminHome")} /> : null}
         </Card>
 

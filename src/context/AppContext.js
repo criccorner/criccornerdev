@@ -6,7 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 import { rest } from "../cloud/api";
 import { logActivity, describeAction } from "../admin/activity";
 import { createEngine, syncOnce, diffState, hasChanges, applyRemote, markSynced, addMissing, emptySynced, emptyOwners, fingerprint } from "../cloud/sync";
-import { computeAccess, scopeState, mineLists, otherLists, createdLists, canEditItem, guardAction, mayDeleteItem, mayCloneMatch, mayScore, transferTargets, correctionWindow } from "../access/scope";
+import { computeAccess, scopeState, mineLists, otherLists, createdLists, canEditItem, guardAction, mayDeleteItem, mayRenamePlayer, mayRenameTeam, isDummyPlayer, mayCloneMatch, mayScore, transferTargets, correctionWindow } from "../access/scope";
 import { canDeleteMatch, captainSides } from "../utils/squads";
 import { playerMatchesUser } from "../auth/identity";
 import { saveCache, loadCache } from "../cloud/cacheStore";
@@ -86,9 +86,12 @@ export function reducer(state, action) {
     }
 
     case "RENAME_PLAYER": {
-      // Quick Match players ("A Player 1") get their real names later; also used for fixing a typo.
+      // Double-tap naming is only for the placeholders the app made in Quick Match ("A Player 1"). A player who has a
+      // mobile number or email (a real, registered person) is never renamed this way, whoever asks.
       const clean = String((action.payload || {}).name || "").trim().replace(/\s+/g, " ").slice(0, 60);
       if (!clean) return state;
+      const target = state.players.find((p) => p.id === action.payload.playerId);
+      if (!isDummyPlayer(target)) return state;
       return { ...state, players: state.players.map((p) => (p.id === action.payload.playerId ? { ...p, name: clean } : p)) };
     }
 
@@ -322,6 +325,28 @@ export function reducer(state, action) {
           t.matchIds && t.matchIds.includes(matchId) ? { ...t, matchIds: t.matchIds.filter((id) => id !== matchId) } : t
         ),
       };
+    }
+
+    case "RESTORE_ITEM": {
+      // Brings a deleted player / team / tournament / match back from the Recycle Bin. Links to things that still exist are put
+      // back (a match in its tournament, a tournament's matches); links to things that are gone are dropped.
+      const { kind, item } = action.payload || {};
+      if (!["players", "teams", "tournaments", "matches"].includes(kind) || !item || !item.id) return state;
+      if (state[kind].some((x) => x.id === item.id)) return state;
+      let next = item;
+      if (kind === "teams") next = { ...item, playerIds: (item.playerIds || []).filter((id) => state.players.some((p) => p.id === id)) };
+      if (kind === "tournaments") {
+        const ids = new Set((item.matchIds || []).filter((id) => state.matches.some((m) => m.id === id)));
+        for (const m of state.matches) if (m.tournamentId === item.id) ids.add(m.id);
+        next = { ...item, matchIds: [...ids], ...(Array.isArray(item.teamIds) ? { teamIds: item.teamIds.filter((id) => state.teams.some((t) => t.id === id)) } : {}) };
+      }
+      const out = { ...state, [kind]: [...state[kind], next] };
+      if (kind === "matches" && item.tournamentId) {
+        out.tournaments = state.tournaments.map((t) =>
+          t.id === item.tournamentId && !(t.matchIds || []).includes(item.id) ? { ...t, matchIds: [...(t.matchIds || []), item.id] } : t
+        );
+      }
+      return out;
     }
 
     case "CREATE_TOURNAMENT": {
@@ -572,6 +597,8 @@ export function AppProvider({ children }) {
       canEdit: (kind, id) => canEditItem(state, access, userRef.current, kind, id),
       canDeleteMatch: (match) => canDeleteMatch(match, state.players, userRef.current, playerMatchesUser),
       mayDelete: (kind, id) => mayDeleteItem(state, access, userRef.current, kind, id),
+      mayRenamePlayer: (id) => mayRenamePlayer(state, access, userRef.current, id),
+      mayRenameTeam: (id) => mayRenameTeam(state, access, userRef.current, id),
       mayClone: (id) => mayCloneMatch(access, id),
       mayScore: (match) => mayScore(state, access, userRef.current, match),
       transferTargets: (match) => transferTargets(state, match),

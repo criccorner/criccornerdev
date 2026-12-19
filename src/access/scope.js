@@ -125,6 +125,36 @@ export function canEditItem(raw, access, user, kind, id) {
 //  team / tournament / match ............. its creator, its owner, or an admin
 export const hasContact = (p) => !!p && !!(String(p.phone || "").trim() || String(p.email || "").trim());
 
+// A "dummy" is a placeholder the app itself made in Quick Match ("A Player 1") and that nobody has attached a mobile
+// number or email to yet. Only those can be renamed by double-tapping; a registered player is never renamed that way.
+export const isDummyPlayer = (p) => !!p && p.quick === true && !hasContact(p);
+
+// May this account rename this player by double-tap? Dummies only: by whoever made it, the scorer, a captain or the creator of a match it plays in.
+export function mayRenamePlayer(raw, access, user, playerId) {
+  if (!access) return false;
+  const pl = (raw.players || []).find((x) => x.id === playerId);
+  if (!isDummyPlayer(pl)) return false;
+  if (access.all) return true;
+  if (access.created("players", playerId)) return true;
+  const mine = access.myPlayerIds || new Set();
+  return (raw.matches || []).some((m) =>
+    ((m.squadA || []).includes(pl.id) || (m.squadB || []).includes(pl.id)) &&
+    (mayScore(raw, access, user, m) || mine.has(m.captainA) || mine.has(m.captainB) || access.created("matches", m.id)));
+}
+
+// May this account change a team's NAME? Its owner (or an admin). When the team has no owner, or its owner is only a
+// placeholder with no mobile/email (nobody who could ever sign in), the person who created the team counts as the owner.
+export function mayRenameTeam(raw, access, user, teamId) {
+  if (!access) return false;
+  if (access.all) return true;
+  const t = (raw.teams || []).find((x) => x.id === teamId);
+  if (!t) return false;
+  const mine = access.myPlayerIds || new Set();
+  const ownerPlayer = t.ownerId ? (raw.players || []).find((x) => x.id === t.ownerId) : null;
+  if (ownerPlayer && hasContact(ownerPlayer)) return mine.has(t.ownerId);
+  return !!access.created("teams", teamId);
+}
+
 export function mayDeleteItem(raw, access, user, kind, id) {
   if (!access) return false;
   if (access.all) return true;
@@ -213,22 +243,17 @@ export function guardAction(raw, access, user, action, { fingerprint, canDeleteM
     case "SET_TEAM_LOGO":
     case "SET_TEAM_CITY":
     case "SET_TEAM_LOOKING":
-    case "UPDATE_TEAM":
       return can("teams", p.teamId) ? action : null;
+    case "UPDATE_TEAM":
+      return mayRenameTeam(raw, access, user, p.teamId) ? action : null;
     case "DELETE_TEAM":
       return mayDeleteItem(raw, access, user, "teams", p.teamId) ? action : null;
     case "DELETE_TOURNAMENT":
       return mayDeleteItem(raw, access, user, "tournaments", p.tournamentId) ? action : null;
-    case "RENAME_PLAYER": {
-      if (can("players", p.playerId)) return action;
-      // a Quick Match placeholder can be named by the scorer or a captain of a match it plays in
-      const pl = (raw.players || []).find((x) => x.id === p.playerId);
-      if (!pl || !pl.quick) return null;
-      const ok = (raw.matches || []).some((m) =>
-        ((m.squadA || []).includes(pl.id) || (m.squadB || []).includes(pl.id)) &&
-        (mayScore(raw, access, user, m) || access.myPlayerIds.has(m.captainA) || access.myPlayerIds.has(m.captainB) || can("matches", m.id)));
-      return ok ? action : null;
-    }
+    case "RENAME_PLAYER":
+      return mayRenamePlayer(raw, access, user, p.playerId) ? action : null;
+    case "RESTORE_ITEM":
+      return p.item && p.item.id && KINDS.includes(p.kind) && !(raw[p.kind] || []).some((x) => x.id === p.item.id) ? action : null;
     case "CLONE_MATCH":
       return mayCloneMatch(access, p.matchId) ? action : null;
     case "SET_AVAILABILITY": {

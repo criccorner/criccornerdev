@@ -15,3 +15,11 @@ export async function addOtherStats(drafts) {
 export async function deleteOtherStats(id) {
   await rest(`other_stats?id=eq.${encodeURIComponent(id)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
 }
+
+// Another player's Other Stats, read-only. The server only answers for a player entry that belongs to a registered account
+// (confirmed email or mobile number) and returns just the numbers; a placeholder player simply has none.
+export async function listPlayerOtherStats(playerId) {
+  if (!playerId) return [];
+  const r = await rest("rpc/player_other_stats", { method: "POST", body: { p_player: String(playerId) } });
+  return Array.isArray(r.json) ? r.json : [];
+}

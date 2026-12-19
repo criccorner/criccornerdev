@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useViews } from "../views/useViews";
 import { useRenamePlayer } from "../components/RenamePlayer";
+import { confirmDeleteMatch } from "../utils/confirmDeleteMatch";
 import TransferScoring from "../components/TransferScoring";
 import { matchWhen } from "../utils/datetime";
 import ShareButton from "../share/ShareButton";
@@ -239,23 +240,12 @@ export default function ScorecardScreen({ route }) {
   const active = picked && available.includes(picked) ? picked : match.innings2 ? 2 : 1;
   const innings = active === 1 ? match.innings1 : match.innings2;
 
-  const confirmDelete = () => {
-    Alert.alert(
-      "Delete this match?",
-      "The match, its scorecard, all ball-by-ball data and the stats from it will be removed for everyone. This cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            dispatch({ type: "DELETE_MATCH", payload: { matchId: match.id } });
-            if (navigation.canGoBack()) navigation.goBack();
-          },
-        },
-      ]
-    );
-  };
+  const confirmDelete = () =>
+    confirmDeleteMatch(match, teams, () => {
+      dispatch({ type: "DELETE_MATCH", payload: { matchId: match.id } });
+      Alert.alert("Match deleted", "It is in Profile > Recycle Bin (30 days) if you need it back.");
+      if (navigation.canGoBack()) navigation.goBack();
+    });
 
   const confirmNoResult = () => {
     Alert.alert("End as No result?", "Use this for rain or an abandoned game. It counts as a match played with no winner, and no awards are given.", [
